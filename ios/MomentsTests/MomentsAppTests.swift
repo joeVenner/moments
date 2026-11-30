@@ -1,3 +1,4 @@
+import AuthenticationServices
 import AppRouting
 import AVFoundation
 import CoreImage
@@ -225,10 +226,29 @@ private let invite = String(repeating: "ab12", count: 16)
     }
 
     @Test func everySignInFailureHasItsOwnMessage() {
-        let failures: [HostAccount.SignInFailure] = [.invalidCredentials, .locked, .unavailable, .appTooOld, .offline, .failed]
+        let failures: [HostAccount.SignInFailure] = [
+            .invalidCredentials, .locked, .unavailable, .appTooOld, .offline, .failed, .appleRejected, .appleUnavailable,
+        ]
         let messages = failures.map(HostSignInView.message(for:))
         #expect(Set(messages).count == failures.count)
         #expect(HostSignInView.message(for: .locked).contains("15"))
+    }
+
+    @Test func theAppleNonceIsRandomAndApplesCopyIsItsSHA256() {
+        let nonce = AppleSignInNonce.random()
+        #expect(nonce.raw.count == 43 && nonce.raw.allSatisfy { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" })
+        #expect(nonce != AppleSignInNonce.random())
+        // SHA-256("abc"), the standard test vector.
+        #expect(AppleSignInNonce(raw: "abc").hashed == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+    }
+
+    @Test func closingApplesSheetSaysNothingAndAnyOtherFailureDoes() {
+        #expect(HostSignInView.appleStep(.failure(ASAuthorizationError(.canceled))) == .nothing)
+        #expect(HostSignInView.appleStep(.failure(ASAuthorizationError(.failed))) == .rejected)
+        #expect(HostSignInView.appleStep(.failure(URLError(.timedOut))) == .rejected)
+        #expect(HostSignInView.appleStep(.success(nil)) == .rejected)
+        #expect(HostSignInView.appleStep(.success("")) == .rejected)
+        #expect(HostSignInView.appleStep(.success("c0de")) == .send(code: "c0de"))
     }
 
     @Test func aSignInErrorStaysWhenTheFormEmptiesThePassword() {

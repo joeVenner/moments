@@ -6,7 +6,7 @@ import OpenAPIRuntime
 /// A new host session. Keep `token` in the keychain; it is returned only once.
 public struct HostSession: Sendable, Hashable, CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
     public let token: String
-    /// Who signed in: `operator` (the admin login) for now.
+    /// How the host signed in: `operator` (the admin login) or `apple`.
     public let subject: String
     public let expiresAt: Date
 
@@ -27,6 +27,11 @@ public protocol HostService: Sendable {
     /// `.invalidCredentials`, `.tooManyAttempts` (locked: wait),
     /// `.signInUnavailable` are the expected failures.
     func signIn(username: String, password: String) async throws -> HostSession
+    /// Signs in with the one-time code from Sign in with Apple and the raw
+    /// nonce whose SHA-256 the request carried. `.invalidCredentials` when
+    /// Apple refuses the code (start over), `.signInUnavailable` when the
+    /// server has no Apple key, `.rateLimited`.
+    func signInWithApple(authorizationCode: String, nonce: String) async throws -> HostSession
     /// When the session ends; `.hostAuthRequired` when it already has.
     func hostSessionExpiry(token: String) async throws -> Date
     /// The token stops working on the server.
@@ -78,6 +83,27 @@ extension MomentsClient: HostService {
             case .unauthorized: throw MomentsAPIError.invalidCredentials
             case .tooManyRequests:
                 throw MomentsAPIError.tooManyAttempts(retryAfterSeconds: Self.hostSignInRetryAfterSeconds)
+            case let .badRequest(response): throw Self.hostError(400, try? response.body.json.code)
+            case let .upgradeRequired(response): throw Self.hostError(426, try? response.body.json.code)
+            case let .serviceUnavailable(response): throw Self.hostError(503, try? response.body.json.code)
+            case let .default(status, response): throw Self.hostError(status, try? response.body.json.code)
+            }
+        }
+    }
+
+    public func signInWithApple(authorizationCode: String, nonce: String) async throws -> HostSession {
+        guard !authorizationCode.isEmpty, !nonce.isEmpty else { throw MomentsAPIError.invalidCredentials }
+        return try await perform {
+            let output = try await client.signInWithApple(body: .json(.init(authorizationCode: authorizationCode, nonce: nonce)))
+            switch output {
+            case let .created(response):
+                let body = try response.body.json
+                guard let expiresAt = ServerDate.parse(body.value1.expiresAt), !body.value2.token.isEmpty else {
+                    throw MomentsAPIError.unexpectedResponse
+                }
+                return HostSession(token: body.value2.token, subject: body.value1.subject, expiresAt: expiresAt)
+            case .unauthorized: throw MomentsAPIError.invalidCredentials
+            case .tooManyRequests: throw MomentsAPIError.rateLimited
             case let .badRequest(response): throw Self.hostError(400, try? response.body.json.code)
             case let .upgradeRequired(response): throw Self.hostError(426, try? response.body.json.code)
             case let .serviceUnavailable(response): throw Self.hostError(503, try? response.body.json.code)

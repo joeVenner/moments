@@ -27,6 +27,7 @@ final class FakeHostService: HostService, @unchecked Sendable {
     private var _eventsResult: Result<AdminEventList, Error> = .success(AdminEventList(events: [], isTruncated: false))
     private var _signOutError: Error?
     private var _signInCalls = 0
+    private var _appleSignIns: [String] = []
     private var _signOutTokens: [String] = []
     private var _eventTokens: [String] = []
     private var _detailResult: Result<AdminEventDetail, Error> = .failure(MomentsAPIError.eventNotFound)
@@ -123,12 +124,18 @@ final class FakeHostService: HostService, @unchecked Sendable {
     }
     var deleteCalls: [String] { lock.withLock { _deleteCalls } }
     var signInCalls: Int { lock.withLock { _signInCalls } }
+    var appleSignIns: [String] { lock.withLock { _appleSignIns } }
     var signOutTokens: [String] { lock.withLock { _signOutTokens } }
     var eventTokens: [String] { lock.withLock { _eventTokens } }
 
     func signIn(username: String, password: String) async throws -> HostSession {
         let result = lock.withLock { _signInCalls += 1; return _signInResult }
         if holdsSignIn, let beforeAnswer { await beforeAnswer.wait() }
+        try Task.checkCancellation()
+        return try result.get()
+    }
+    func signInWithApple(authorizationCode: String, nonce: String) async throws -> HostSession {
+        let result = lock.withLock { _appleSignIns.append("\(authorizationCode)|\(nonce)"); return _signInResult }
         try Task.checkCancellation()
         return try result.get()
     }
@@ -320,6 +327,41 @@ private func event(_ id: String) -> AdminEvent {
         let subject = account(service)
         #expect(await subject.signIn(username: "admin", password: "pw") == .failed(expected))
         #expect(subject.state == .signedOut)
+    }
+
+    @Test func signingInWithAppleSavesTheToken() async {
+        let service = FakeHostService()
+        service.signInResult = .success(session("hs_apple"))
+        let store = FlakyHostStore()
+        let subject = account(service, store: store)
+        #expect(await subject.signInWithApple(authorizationCode: "c0de", nonce: "n0nce") == .signedIn)
+        #expect(service.appleSignIns == ["c0de|n0nce"])
+        #expect(subject.state == .signedIn(expiresAt: later) && store.stored?.token == "hs_apple")
+    }
+
+    @Test(arguments: [
+        (MomentsAPIError.invalidCredentials, HostAccount.SignInFailure.appleRejected),
+        (.invalidRequest, .appleRejected),
+        (.server(status: 503, code: "apple_unavailable"), .appleUnavailable),
+        (.signInUnavailable, .unavailable),
+        (.rateLimited, .failed),
+        (.upgradeRequired, .appTooOld),
+        (.transport(.notConnectedToInternet), .offline),
+        (.server(status: 500, code: nil), .failed),
+    ])
+    func mapsAppleSignInFailures(_ error: MomentsAPIError, _ expected: HostAccount.SignInFailure) async {
+        let service = FakeHostService()
+        service.signInResult = .failure(error)
+        let subject = account(service)
+        #expect(await subject.signInWithApple(authorizationCode: "c0de", nonce: "n0nce") == .failed(expected))
+        #expect(subject.state == .signedOut)
+    }
+
+    @Test func anAppleSignInWithoutACodeNeverReachesTheServer() async {
+        let service = FakeHostService()
+        let subject = account(service)
+        #expect(await subject.signInWithApple(authorizationCode: "", nonce: "n0nce") == .failed(.appleRejected))
+        #expect(service.appleSignIns.isEmpty)
     }
 
     @Test func aFailedSignInKeepsTheCurrentSession() async {
