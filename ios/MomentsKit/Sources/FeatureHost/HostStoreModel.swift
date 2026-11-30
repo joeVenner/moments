@@ -90,6 +90,8 @@ public final class HostStoreModel {
 
     public private(set) var products: [String: StoreProduct] = [:]
     public private(set) var isLoadingProducts = false
+    /// The last load failed (offline, or the App Store has no products for this build).
+    public private(set) var didFailLoadingProducts = false
     /// The product being bought, or nil.
     public private(set) var purchasingID: String?
     public private(set) var isRestoring = false
@@ -141,7 +143,9 @@ public final class HostStoreModel {
         do {
             let loaded = try await provider.products(ids: HostCatalog.allIDs)
             products = Dictionary(loaded.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            didFailLoadingProducts = products.isEmpty
         } catch {
+            didFailLoadingProducts = true
             logger.notice("products not loaded: \(String(describing: type(of: error)), privacy: .public)")
         }
     }

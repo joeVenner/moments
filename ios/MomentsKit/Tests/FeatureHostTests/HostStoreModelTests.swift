@@ -221,10 +221,11 @@ final class FakePurchases: PurchaseProvider, @unchecked Sendable {
         let setup = await Setup()
         setup.purchases.productsError = URLError(.notConnectedToInternet)
         await setup.model.loadProducts()
-        #expect(setup.model.products.isEmpty)
+        #expect(setup.model.products.isEmpty && setup.model.didFailLoadingProducts)
         setup.purchases.productsError = nil
         await setup.model.loadProducts()
         #expect(Set(setup.model.products.keys) == Set(HostCatalog.allIDs))
+        #expect(!setup.model.didFailLoadingProducts)
         #expect(setup.model.products["moments.extra_event"]?.displayPrice == "$1.00")
     }
 }
@@ -275,5 +276,36 @@ final class FakePurchases: PurchaseProvider, @unchecked Sendable {
         _ = await account.signIn(username: "admin", password: "pw")
         #expect(await account.deleteAccount(authorizationCode: "c", nonce: "n") == .ignored)
         #expect(service.deletedWith.isEmpty && service.appleSignIns.isEmpty)
+    }
+}
+
+@Suite struct HostPlanActionTests {
+    private func plan(_ state: HostPlan.State, canEdit: Bool = true, main: Int = 1) -> HostPlan {
+        HostPlan(
+            state: state, productID: "host_300", guestCap: 300, pendingProductID: nil,
+            periodEndsAt: later, testWindowEndsAt: later, graceEndsAt: nil, readonlyUntil: nil,
+            canEdit: canEdit, canModerate: true, canDownload: true, eventsLeft: .init(main: main, test: 0)
+        )
+    }
+
+    @Test func offersThePlansOnlyOnceWeKnowThereIsNone() {
+        #expect(HostPlanAction(plan: nil, hasLoaded: false) == .none)
+        #expect(HostPlanAction(plan: nil, hasLoaded: true) == .subscribe(preferredGuests: nil))
+    }
+
+    @Test func anEndedPlanOffersTheSameTierAgain() {
+        #expect(HostPlanAction(plan: plan(.lapsed, canEdit: false), hasLoaded: true) == .subscribe(preferredGuests: 300))
+        #expect(HostPlanAction(plan: plan(.revoked, canEdit: false), hasLoaded: true) == .subscribe(preferredGuests: 300))
+    }
+
+    @Test func aFailingPaymentPointsToSettingsNotToAnotherPurchase() {
+        #expect(HostPlanAction(plan: plan(.grace), hasLoaded: true) == .fixPayment)
+        #expect(HostPlanAction(plan: plan(.billingRetry, canEdit: false), hasLoaded: true) == .fixPayment)
+    }
+
+    @Test func aPaidPlanOffersAnExtraEventOnlyWhenNoneIsLeft() {
+        #expect(HostPlanAction(plan: plan(.active), hasLoaded: true) == .none)
+        #expect(HostPlanAction(plan: plan(.active, main: 0), hasLoaded: true) == .addEvent)
+        #expect(HostPlanAction(plan: plan(.canceling, main: 0), hasLoaded: true) == .addEvent)
     }
 }

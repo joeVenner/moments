@@ -198,7 +198,7 @@ struct HostSignInView: View {
         }
     }
 
-    private static func authorizationCode(of authorization: ASAuthorization) -> String? {
+    static func authorizationCode(of authorization: ASAuthorization) -> String? {
         guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
               let data = credential.authorizationCode else { return nil }
         return String(data: data, encoding: .utf8)

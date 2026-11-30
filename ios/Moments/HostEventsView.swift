@@ -2,6 +2,7 @@ import DesignSystem
 import FeatureHost
 import MomentsAPI
 import MomentsDomain
+import StoreKit
 import SwiftUI
 
 /// The Hosting tab once signed in: the host's events grouped into Live now,
@@ -12,10 +13,13 @@ struct HostEventsView: View {
 
     private var account: HostAccount { host.account }
     private var model: HostEventsModel { host.events }
+    private var store: HostStoreModel { host.store }
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var isConfirmingSignOut = false
     @State private var isCreatingEvent = false
+    @State private var isDeletingAccount = false
+    @State private var isManagingSubscription = false
     @State private var path = NavigationPath()
     /// The first appearance loads through `.task`; later ones reload.
     @State private var hasAppeared = false
@@ -40,9 +44,14 @@ struct HostEventsView: View {
             }
         }
         .task { await model.load() }
+        .task { await store.refresh() }
         .onChange(of: scenePhase) {
             guard scenePhase == .active else { return }
-            Task { await model.load() }
+            Task {
+                // First, so a purchase confirmed now shows in the reload.
+                await store.refresh()
+                await model.load()
+            }
         }
         // Expired or signed out: forget the list (the Hosting tab then shows
         // its sign-in card in place of this screen).
@@ -61,6 +70,11 @@ struct HostEventsView: View {
             HostNewEventView(host: host, onCreated: showCreated, onCancel: { isCreatingEvent = false })
                 .momentsButtonDefaults()
         }
+        .sheet(isPresented: $isDeletingAccount) {
+            HostDeleteAccountView(account: account) { isDeletingAccount = false }
+                .momentsButtonDefaults()
+        }
+        .manageSubscriptionsSheet(isPresented: $isManagingSubscription)
         .confirmationDialog(Text("Sign out of hosting on this phone?"), isPresented: $isConfirmingSignOut, titleVisibility: .visible) {
             Button("Sign out", role: .destructive) {
                 Task { await account.signOut() }
@@ -74,12 +88,32 @@ struct HostEventsView: View {
         VStack(alignment: .leading, spacing: Spacing.lg) {
             header
             if let plan = model.plan { HostPlanCard(plan: plan) }
+            planActions
             content
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, Spacing.lg)
         .padding(.top, Spacing.xl)
         .padding(.bottom, Spacing.lg)
+    }
+
+    /// What the host can do about their plan, under its card: subscribe
+    /// when there is none (or it ended), fix a failed payment, or add an
+    /// event when the included ones are used. Nothing for the operator.
+    @ViewBuilder private var planActions: some View {
+        if store.canPurchase {
+            switch HostPlanAction(plan: model.plan, hasLoaded: model.phase == .loaded || !model.events.isEmpty) {
+            case .none:
+                EmptyView()
+            case let .subscribe(preferredGuests):
+                HostPlanOffer(store: store, preferredGuests: preferredGuests)
+            case .fixPayment:
+                Button("Manage subscription") { isManagingSubscription = true }
+                    .buttonStyle(.momentsSecondary)
+            case .addEvent:
+                HostExtraEventButton(store: store)
+            }
+        }
     }
 
     private var header: some View {
@@ -91,6 +125,11 @@ struct HostEventsView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             // Icons only, so the row fits at the largest text sizes.
             Menu {
+                if store.canPurchase {
+                    Button("Manage subscription") { isManagingSubscription = true }
+                    Button("Restore purchases") { Task { await store.restore() } }
+                    Button("Delete account", role: .destructive) { isDeletingAccount = true }
+                }
                 Button("Sign out", role: .destructive) { isConfirmingSignOut = true }
             } label: {
                 Image(systemName: "person.crop.circle")
@@ -122,7 +161,11 @@ struct HostEventsView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.top, Spacing.xl)
             case .loaded:
-                notice(String(localized: "No events yet. Tap + to create your first one."))
+                if store.canPurchase, model.plan == nil {
+                    notice(String(localized: "No events yet. Choose a plan to create your first one."))
+                } else {
+                    notice(String(localized: "No events yet. Tap + to create your first one."))
+                }
             case let .failed(failure):
                 notice(Self.message(for: failure))
             }
