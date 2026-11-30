@@ -24,6 +24,16 @@ describe("products", () => {
     ]);
   });
 
+  it("knows each product's App Store id", () => {
+    expect(sqlite.raw.prepare("SELECT id, app_store_product_id FROM products ORDER BY id").all()).toEqual([
+      { id: "extra_event", app_store_product_id: "moments.extra_event" },
+      { id: "host_150", app_store_product_id: "moments.host_150" },
+      { id: "host_300", app_store_product_id: "moments.host_300" },
+      { id: "host_50", app_store_product_id: "moments.host_50" },
+      { id: "host_600", app_store_product_id: "moments.host_600" },
+    ]);
+  });
+
   it("refuses a subscription without a guest cap", () => {
     expect(() => sqlite.raw.prepare("INSERT INTO products (id, kind) VALUES ('x', 'subscription')").run()).toThrow(/CHECK/);
   });

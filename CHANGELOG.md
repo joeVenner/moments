@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Server: each hosting product now carries its App Store id (`moments.host_50` … `moments.host_600`, `moments.extra_event`), ready for purchases.
 - iOS: a sample event, "John & Sarah (demo)", opens from the home screen: a wedding with photos, videos, hearts and a leaderboard on the real event screens. Sharing in it plays the upload (progress bars, points, a climb on the leaderboard) but nothing leaves the phone, and the picked photos are deleted when the demo closes.
 - iOS: the event screen opens on a banner (the cover photo, or a scene in the event type's colours) with the event's name, then its moments and guests counts.
 - iOS: the Events tab is now the app's landing: what Moments is, Scan and Host buttons, your events, a link box and how it works.
