@@ -58,6 +58,7 @@ import {
 import { AppStoreError, isAppStoreConfigured, TRANSACTION_ID } from "../appStoreApi";
 import { unverifiedClaims } from "../appleJwt";
 import { syncPurchase, type SyncOutcome } from "../storeSync";
+import { deleteHostAccount } from "../accountDeletion";
 import { ADMIN_RETRY_AFTER_SECONDS, attemptAdminLogin } from "../adminLogin";
 import { getAdminEventDetail, listAdminEvents } from "../adminEvents";
 import { findHostEvent, findHostMomentEvent, ownerScope, type HostEventRef } from "../eventOwnership";
@@ -803,6 +804,23 @@ const signOutRoute = createRoute({
   },
 });
 
+const deleteAccountRoute = createRoute({
+  method: "delete",
+  path: "/admin/account",
+  operationId: "deleteAccount",
+  tags: ["Host"],
+  summary: "Delete the signed-in host's account, events and media",
+  description:
+    "Permanent. Every session stops working, the events disappear for guests at once and their photos and videos are deleted within hours. An App Store subscription is not cancelled: only the host can do that, in Settings.",
+  security: HOST_SECURITY,
+  responses: {
+    204: { description: "Deleted" },
+    403: json(ErrorSchema, "`not_a_host`: the operator's account can't be deleted"),
+    429: json(ErrorSchema, "`rate_limited`"),
+    ...hostErrors,
+  },
+});
+
 /** Exact match: `POST /admin/session/` or any other spelling stays gated. */
 const SIGN_IN_PATH = `/api/v1${signInRoute.path}`;
 const HOST_AUTH_REQUIRED = { error: "Sign in again.", code: "host_auth_required" };
@@ -1303,6 +1321,17 @@ v1.openapi(updateEventLifecycleRoute, async (c) => {
 
 v1.openapi(signOutRoute, async (c) => {
   await deleteHostSession(c.env.DB, c.get("hostSession").id);
+  return c.body(null, 204);
+});
+
+v1.openapi(deleteAccountRoute, async (c) => {
+  const session = c.get("hostSession");
+  if (session.role === "operator") return c.json({ error: "This account can't be deleted.", code: "not_a_host" }, 403);
+  if (!(await c.env.ADMIN_AUTH_LIMITER.limit({ key: `delete-account:${session.id}` })).success) {
+    return c.json({ error: "Too many attempts. Try again in a minute.", code: "rate_limited" }, 429);
+  }
+  await deleteHostAccount(c.env.DB, c.env, session.userId);
+  console.log(JSON.stringify({ scope: "auth", event: "account_deleted" }));
   return c.body(null, 204);
 });
 
