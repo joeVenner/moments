@@ -94,9 +94,27 @@ function snapshotOf(subscription: AppleSubscription, catalog: Catalog): Subscrip
  * report and Apple's notification) can both try: the loser of an insert or
  * of a versioned update reads again and finds nothing left to do.
  */
-async function storePlan(db: D1Database, userId: string, snapshot: SubscriptionSnapshot, ranks: TierRanks, now: Date): Promise<void> {
+async function storePlan(
+  db: D1Database,
+  userId: string,
+  first: SubscriptionSnapshot,
+  ranks: TierRanks,
+  now: Date,
+  refresh: () => Promise<SubscriptionSnapshot | null>
+): Promise<void> {
+  let snapshot = first;
+  let isFresh = false;
   for (let attempt = 0; ; attempt++) {
     const stored = await loadLivePlan(db, userId);
+    // Reviving a refunded plan is the one step a stale answer could get
+    // wrong (a refund landing between our question and this write): ask
+    // Apple once more before believing the host is paying again.
+    if (stored?.plan.state === "revoked" && !isFresh) {
+      const again = await refresh();
+      if (!again) return;
+      snapshot = again;
+      isFresh = true;
+    }
     const next = reconcilePlan(stored?.plan ?? null, snapshot, ranks, now);
     if (!next || next === stored?.plan) return;
     try {
@@ -128,24 +146,47 @@ async function syncSubscription(
   if (!subscription || subscription.latest.bundleId !== APP_BUNDLE_ID) return { result: "not_found" };
   const snapshot = snapshotOf(subscription, catalog);
   if (!snapshot) return { result: "unknown_product" };
-  await storePlan(db, owner, snapshot, catalog.ranks, now);
-  await db
-    .prepare(
-      `INSERT INTO store_subscriptions (original_transaction_id, user_id, environment, product_id, status, expires_at)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6)
-       ON CONFLICT (original_transaction_id) DO UPDATE SET
-         product_id = excluded.product_id, status = excluded.status, expires_at = excluded.expires_at,
-         updated_at = datetime('now')`
-    )
-    .bind(
-      transaction.originalTransactionId,
-      owner,
-      transaction.environment,
-      snapshot.productId,
-      snapshot.status,
-      sqlTimestamp(snapshot.expiresAt)
-    )
-    .run();
+  const id = transaction.originalTransactionId;
+  const expiresAt = sqlTimestamp(snapshot.expiresAt);
+  const at = sqlTimestamp(now);
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO store_subscriptions (original_transaction_id, user_id, environment, product_id, status, expires_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+         ON CONFLICT (original_transaction_id) DO UPDATE SET
+           product_id = excluded.product_id, status = excluded.status, expires_at = excluded.expires_at,
+           updated_at = datetime('now')`
+      )
+      .bind(id, owner, transaction.environment, snapshot.productId, snapshot.status, expiresAt),
+    // One subscription decides the plan. This one takes that place when the
+    // host has none, or when it is paying and the current one no longer is;
+    // a second subscription never overrides one that is still paying.
+    db
+      .prepare(
+        `UPDATE store_subscriptions SET drives_plan = 0
+         WHERE user_id = ?1 AND drives_plan = 1 AND original_transaction_id != ?2
+           AND ?3 IN (1, 4) AND ?4 > ?5 AND NOT (status IN (1, 4) AND expires_at > ?5)`
+      )
+      .bind(owner, id, snapshot.status, expiresAt, at),
+    db
+      .prepare(
+        `UPDATE store_subscriptions SET drives_plan = 1
+         WHERE original_transaction_id = ?1
+           AND NOT EXISTS (SELECT 1 FROM store_subscriptions WHERE user_id = ?2 AND drives_plan = 1)`
+      )
+      .bind(id, owner),
+  ]);
+  const drives = await db
+    .prepare("SELECT drives_plan FROM store_subscriptions WHERE original_transaction_id = ?")
+    .bind(id)
+    .first<{ drives_plan: number }>();
+  if (drives?.drives_plan === 1) {
+    await storePlan(db, owner, snapshot, catalog.ranks, now, async () => {
+      const again = await getSubscription(env, transaction.environment, id, now, fetcher);
+      return again && again.latest.bundleId === APP_BUNDLE_ID ? snapshotOf(again, catalog) : null;
+    });
+  }
   return { result: "synced", userId: owner };
 }
 
@@ -159,10 +200,15 @@ async function syncExtraEvent(db: D1Database, transaction: AppleTransaction, cla
   if (!owner) return { result: "unowned" };
   if (claimant && claimant !== owner) return { result: "not_yours" };
   if (transaction.revokedAt) {
-    await db
+    const removed = await db
       .prepare("DELETE FROM event_allowances WHERE transaction_id = ? AND consumed_event_id IS NULL")
       .bind(transaction.transactionId)
       .run();
+    // Refunded after its event was created: the event stays. Logged so a
+    // host who makes a habit of it can be found (ids only, nothing personal).
+    if (removed.meta.changes === 0) {
+      console.warn(JSON.stringify({ scope: "store", event: "extra_event_refund_kept", user_id: owner }));
+    }
     return { result: "synced", userId: owner };
   }
   const stored = await loadLivePlan(db, owner);

@@ -1084,8 +1084,13 @@ function notificationPointers(signedPayload: string): { uuid: string; type: stri
 v1.openapi(storeNotificationRoute, async (c) => {
   c.header("Cache-Control", "no-store");
   const ip = c.req.header("CF-Connecting-IP") ?? "unknown";
-  if (c.env.STORE_NOTIFICATION_LIMITER && !(await c.env.STORE_NOTIFICATION_LIMITER.limit({ key: `store-notification:${ip}` })).success) {
-    return c.json({ error: "Too many requests.", code: "rate_limited" }, 429);
+  // Per sender, and overall: forged notices from many addresses must not
+  // spend our calls to Apple, which real purchases need.
+  const limiter = c.env.STORE_NOTIFICATION_LIMITER;
+  if (limiter) {
+    for (const key of [`store-notification:${ip}`, "store-notification:all"]) {
+      if (!(await limiter.limit({ key })).success) return c.json({ error: "Too many requests.", code: "rate_limited" }, 429);
+    }
   }
   // Not set up: Apple keeps the notification and sends it again later.
   if (!isAppStoreConfigured(c.env)) {
@@ -1105,9 +1110,10 @@ v1.openapi(storeNotificationRoute, async (c) => {
   } catch (error) {
     return c.json(storeFailure(error), 503);
   }
-  // Only what Apple confirmed is remembered: a forged notice (not_found)
-  // must not be able to fill the table or pre-empt a real one's id.
-  if (outcome.result !== "not_found") {
+  // Only finished work is remembered. A forged notice must not fill the
+  // table or use up a real one's id, and one that couldn't be applied yet
+  // (an Extra event before its plan) must stay open for the app's report.
+  if (outcome.result === "synced") {
     await c.env.DB.prepare("INSERT OR IGNORE INTO store_notifications (notification_uuid, notification_type) VALUES (?, ?)")
       .bind(pointers.uuid, pointers.type)
       .run();

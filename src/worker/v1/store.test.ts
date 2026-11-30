@@ -327,6 +327,58 @@ describe("POST /api/v1/appstore/notifications", () => {
     expect(sqlite.raw.prepare("SELECT notification_uuid FROM store_notifications").all()).toEqual([{ notification_uuid: "forged-1" }]);
   });
 
+  it("lets one subscription decide the plan: a second one can't override it while it is paying", async () => {
+    subscribe("1000");
+    await report("1000");
+    // Another subscription in the host's name (another Apple ID, or a sandbox purchase), bigger, then failing.
+    subscribe("2000", "moments.host_600");
+    expect((await report("2000")).status).toBe(200);
+    expect(plans()[0]).toMatchObject({ product_id: "host_150", state: "active" });
+    store.subscriptions.set("2000", { status: 3, latest: "2000" });
+    await notify(store.notification("2000", "n-2"));
+    expect(plans()[0]).toMatchObject({ product_id: "host_150", state: "active" });
+    expect(sqlite.raw.prepare("SELECT original_transaction_id AS id, drives_plan FROM store_subscriptions ORDER BY id").all()).toEqual([
+      { id: "1000", drives_plan: 1 },
+      { id: "2000", drives_plan: 0 },
+    ]);
+  });
+
+  it("hands the plan to a new subscription once the first has ended", async () => {
+    subscribe("1000");
+    await report("1000");
+    (store.transactions.get("1000") as { expiresDate?: Date }).expiresDate = inDays(-40);
+    sqlite.raw.prepare("UPDATE plans SET period_ends_at = datetime('now', '-40 days')").run();
+    store.subscriptions.set("1000", { status: 2, latest: "1000" });
+    await notify(store.notification("1000", "n-1", "EXPIRED"));
+    expect(plans()[0]).toMatchObject({ state: "lapsed" });
+    subscribe("2000", "moments.host_300");
+    expect((await report("2000")).status).toBe(200);
+    expect(plans()).toEqual([{ user_id: HOST, state: "active", product_id: "host_300", pending_product_id: null }]);
+    expect(sqlite.raw.prepare("SELECT original_transaction_id AS id FROM store_subscriptions WHERE drives_plan = 1").all()).toEqual([{ id: "2000" }]);
+  });
+
+  it("asks Apple again before reviving a refunded plan, so a stale answer can't", async () => {
+    subscribe("1000");
+    await report("1000");
+    (store.transactions.get("1000") as { revocationDate?: Date }).revocationDate = inDays(0);
+    store.subscriptions.set("1000", { status: 5, latest: "1000" });
+    await notify(store.notification("1000", "n-1", "REFUND"));
+    // The host buys again: Apple now says paying, on a later period.
+    store.transactions.set("1002", { transactionId: "1002", originalTransactionId: "1000", productId: "moments.host_150", purchaseDate: inDays(0), expiresDate: inDays(31), appAccountToken: HOST });
+    store.subscriptions.set("1000", { status: 1, latest: "1002" });
+    const before = store.calls.length;
+    expect((await report("1002")).status).toBe(200);
+    expect(plans()[0]).toMatchObject({ state: "active" });
+    // Transaction, subscription, and the subscription once more.
+    expect(store.calls.length - before).toBe(3);
+  });
+
+  it("keeps an Extra event's notification open when there is no plan for it yet", async () => {
+    store.transactions.set("5000", { transactionId: "5000", productId: "moments.extra_event", type: "Consumable", purchaseDate: inDays(0), appAccountToken: HOST });
+    expect((await notify(store.notification("5000", "n-9", "ONE_TIME_CHARGE"))).status).toBe(200);
+    expect(sqlite.raw.prepare("SELECT COUNT(*) AS n FROM store_notifications").get()).toEqual({ n: 0 });
+  });
+
   it("gives a subscription with no known host to nobody", async () => {
     subscribe("1000", "moments.host_150", "ffffffff-ffff-4fff-8fff-ffffffffffff");
     expect((await notify(store.notification("1000", "n-1"))).status).toBe(200);
@@ -377,6 +429,10 @@ describe("POST /api/v1/appstore/notifications", () => {
     subscribe("1000");
     expect((await notify(store.notification("1000", "n-1"))).status).toBe(429);
     expect(storeLimiter.limit).toHaveBeenCalledWith({ key: "store-notification:17.58.0.1" });
+    expect(store.calls).toHaveLength(0);
+    // The overall limit too, whatever the sender's address.
+    storeLimiter.limit.mockImplementation(async ({ key }: { key: string }) => ({ success: key !== "store-notification:all" }));
+    expect((await notify(store.notification("1000", "n-1"))).status).toBe(429);
     expect(store.calls).toHaveLength(0);
   });
 
