@@ -23,3 +23,12 @@ STREAM_SIGNING_JWK=
 # Signs private-event access grants (any long random string, e.g. `openssl rand -hex 32`).
 # Leave blank to keep the legacy unsigned invite-token cookie.
 EVENT_ACCESS_SECRET=
+
+# Sign in with Apple for hosts. All three required, or POST /api/v1/host/auth/apple
+# answers 503. Key ID and .p8 come from developer.apple.com > Keys (the key
+# with Sign in with Apple enabled). Paste the whole .p8 file as the private
+# key. The encryption key is any random string of 32+ characters
+# (`openssl rand -hex 32`); it must not be EVENT_ACCESS_SECRET.
+APPLE_SIWA_KEY_ID=
+APPLE_SIWA_PRIVATE_KEY=
+APPLE_TOKEN_ENCRYPTION_KEY=

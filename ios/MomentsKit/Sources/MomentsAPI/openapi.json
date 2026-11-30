@@ -48,7 +48,7 @@
         "properties": {
           "subject": {
             "type": "string",
-            "description": "Who signed in: `operator` (the admin login) for now"
+            "description": "How the host signed in: `operator` (the admin login) or `apple`"
           },
           "expires_at": {
             "type": "string",
@@ -93,6 +93,28 @@
         "required": [
           "username",
           "password"
+        ]
+      },
+      "AppleSignInRequest": {
+        "type": "object",
+        "properties": {
+          "authorization_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048,
+            "description": "`ASAuthorizationAppleIDCredential.authorizationCode` as a string. Single use, valid for five minutes."
+          },
+          "nonce": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9._-]+$",
+            "description": "The raw random nonce. The app gives Apple its SHA-256 (lowercase hex) as the request's nonce."
+          }
+        },
+        "required": [
+          "authorization_code",
+          "nonce"
         ]
       },
       "HostPlanResponse": {
@@ -1645,6 +1667,106 @@
           },
           "426": {
             "description": "This app build is too old; show the update screen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any other error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/host/auth/apple": {
+      "post": {
+        "operationId": "signInWithApple",
+        "tags": [
+          "Host"
+        ],
+        "summary": "Sign in as a host with Apple and get a bearer token",
+        "description": "The server exchanges the authorization code with Apple, which accepts each code once. The first sign-in creates the host's account; no name or email is stored. The token then works on every /admin route. Every attempt counts against a per-IP limit (10 a minute).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppleSignInRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Signed in; the token is shown only here",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostSignInResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`: missing or malformed code or nonce",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_apple_credential`: Apple refused the code (expired, already used) or the nonce doesn't match; start the sign-in again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "This app build is too old; show the update screen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: too many sign-in attempts from this network; wait for Retry-After",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "required": false
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`sign_in_unavailable`: Sign in with Apple is not set up on this server; `apple_unavailable`: Apple didn't answer, try again",
             "content": {
               "application/json": {
                 "schema": {

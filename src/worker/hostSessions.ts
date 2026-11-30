@@ -2,14 +2,15 @@ import { timingSafeEqual } from "./eventAccess";
 import { sqlTimestamp } from "./events";
 
 /**
- * Sign-in sessions for hosts in the native app. The admin password is the
- * only method for now (Sign in with Apple and email codes come later, on the
- * same table). A session is an opaque bearer token: only its SHA-256 is
- * stored, so a database copy can't be replayed.
+ * Sign-in sessions for hosts in the native app: the operator (admin
+ * password) and hosts who used Sign in with Apple. A session is an opaque
+ * bearer token: only its SHA-256 is stored, so a database copy can't be
+ * replayed.
  */
 
 export const HOST_SESSION_TTL_DAYS = 30;
-export type HostSubject = "operator";
+/** How the session was opened: the admin password, or Sign in with Apple. */
+export type HostSubject = "operator" | "apple";
 export type HostRole = "host" | "operator";
 /** The operator's user row (seeded by migration 0023). */
 export const OPERATOR_USER_ID = "00000000-0000-0000-0000-000000000001";
@@ -62,31 +63,51 @@ async function credentialTag(secret: string, username: string, password: string)
   return toHex(await crypto.subtle.sign("HMAC", key, encoder.encode(message)));
 }
 
-/** The secret and the configured credentials' tag; null when sign-in is not set up. */
-async function configured(env: HostCredentialsEnv): Promise<{ secret: string; tag: string } | null> {
-  if (!env.EVENT_ACCESS_SECRET || !env.ADMIN_USER || !env.ADMIN_PASSWORD) return null;
+/**
+ * The tag a live session of this kind must carry, or null when that kind of
+ * sign-in is not set up. The operator's follows the admin credentials, so
+ * changing the password ends the operator's sessions and nobody else's. An
+ * Apple host's follows only the server secret.
+ */
+async function sessionTag(env: HostCredentialsEnv, subject: HostSubject): Promise<string | null> {
   const secret = env.EVENT_ACCESS_SECRET;
-  return { secret, tag: await credentialTag(secret, env.ADMIN_USER, env.ADMIN_PASSWORD) };
+  if (!secret) return null;
+  if (subject === "apple") {
+    const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    return toHex(await crypto.subtle.sign("HMAC", key, encoder.encode("host-apple-session")));
+  }
+  if (!env.ADMIN_USER || !env.ADMIN_PASSWORD) return null;
+  return credentialTag(secret, env.ADMIN_USER, env.ADMIN_PASSWORD);
 }
+
+/** Whose session to open. */
+export interface HostSessionOwner {
+  userId: string;
+  subject: HostSubject;
+  role: HostRole;
+}
+
+const OPERATOR: HostSessionOwner = { userId: OPERATOR_USER_ID, subject: "operator", role: "operator" };
 
 export function isHostSignInConfigured(env: HostCredentialsEnv): boolean {
   return Boolean(env.EVENT_ACCESS_SECRET && env.ADMIN_USER && env.ADMIN_PASSWORD);
 }
 
-/** Opens a session for the operator. The raw token is returned once. */
+/** Opens a session (the operator's unless `owner` says otherwise). The raw token is returned once. */
 export async function createHostSession(
   db: D1Database,
   env: HostCredentialsEnv,
-  now: Date = new Date()
+  now: Date = new Date(),
+  owner: HostSessionOwner = OPERATOR
 ): Promise<{ token: string; session: HostSession }> {
-  const tag = (await configured(env))?.tag;
+  const tag = await sessionTag(env, owner.subject);
   if (!tag) throw new Error("host sign-in is not configured");
   const token = TOKEN_PREFIX + base64UrlEncode(crypto.getRandomValues(new Uint8Array(32)));
   const session: HostSession = {
     id: crypto.randomUUID(),
-    subject: "operator",
-    userId: OPERATOR_USER_ID,
-    role: "operator",
+    subject: owner.subject,
+    userId: owner.userId,
+    role: owner.role,
     expiresAt: sqlTimestamp(new Date(now.getTime() + HOST_SESSION_TTL_DAYS * 86_400_000)),
   };
   await db.batch([
@@ -102,7 +123,8 @@ export async function createHostSession(
 
 /**
  * The live session for a presented token, or null: unknown, signed out,
- * expired, or opened with credentials that have since changed.
+ * expired, or opened with credentials (or a server secret) that have since
+ * changed.
  */
 export async function resolveHostSession(
   db: D1Database,
@@ -111,8 +133,6 @@ export async function resolveHostSession(
   now: Date = new Date()
 ): Promise<HostSession | null> {
   if (!TOKEN_PATTERN.test(token)) return null;
-  const tag = (await configured(env))?.tag;
-  if (!tag) return null;
   // Every session belongs to an active user: a deleted account's sessions stop
   // working at once, and a row without a user (left by code older than 0023)
   // matches no one, so it is refused rather than guessed to be the operator's.
@@ -124,7 +144,9 @@ export async function resolveHostSession(
     )
     .bind(await hashToken(token), sqlTimestamp(now))
     .first<{ id: string; subject: HostSubject; user_id: string; role: HostRole; credential_tag: string; expires_at: string }>();
-  if (!row || !timingSafeEqual(row.credential_tag, tag)) return null;
+  if (!row) return null;
+  const tag = await sessionTag(env, row.subject);
+  if (!tag || !timingSafeEqual(row.credential_tag, tag)) return null;
   return { id: row.id, subject: row.subject, userId: row.user_id, role: row.role, expiresAt: row.expires_at };
 }
 

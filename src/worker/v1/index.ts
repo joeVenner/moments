@@ -48,6 +48,13 @@ import {
   isHostSignInConfigured,
   resolveHostSession,
 } from "../hostSessions";
+import {
+  type AppleIdentity,
+  AppleSignInError,
+  exchangeAppleCode,
+  findOrCreateAppleUser,
+  isAppleSignInConfigured,
+} from "../appleSignIn";
 import { ADMIN_RETRY_AFTER_SECONDS, attemptAdminLogin } from "../adminLogin";
 import { getAdminEventDetail, listAdminEvents } from "../adminEvents";
 import { findHostEvent, findHostMomentEvent, ownerScope, type HostEventRef } from "../eventOwnership";
@@ -114,6 +121,7 @@ import {
   SlugParamSchema,
   TooManyAttemptsSchema,
   HostSessionSchema,
+  AppleSignInRequestSchema,
   HostSignInRequestSchema,
   HostSignInResponseSchema,
   HostPlanResponseSchema,
@@ -500,6 +508,29 @@ const signInRoute = createRoute({
       headers: z.object({ "Retry-After": z.string().optional() }),
     },
     503: json(ErrorSchema, "`sign_in_unavailable`: host sign-in is not set up on this server"),
+    default: json(ErrorSchema, "Any other error"),
+  },
+});
+
+const appleSignInRoute = createRoute({
+  method: "post",
+  path: "/host/auth/apple",
+  operationId: "signInWithApple",
+  tags: ["Host"],
+  summary: "Sign in as a host with Apple and get a bearer token",
+  description:
+    "The server exchanges the authorization code with Apple, which accepts each code once. The first sign-in creates the host's account; no name or email is stored. The token then works on every /admin route. Every attempt counts against a per-IP limit (10 a minute).",
+  request: { body: { content: { "application/json": { schema: AppleSignInRequestSchema } }, required: true } },
+  responses: {
+    201: json(HostSignInResponseSchema, "Signed in; the token is shown only here"),
+    400: json(ErrorSchema, "`invalid_request`: missing or malformed code or nonce"),
+    401: json(ErrorSchema, "`invalid_apple_credential`: Apple refused the code (expired, already used) or the nonce doesn't match; start the sign-in again"),
+    426: json(ErrorSchema, "This app build is too old; show the update screen"),
+    429: {
+      ...json(ErrorSchema, "`rate_limited`: too many sign-in attempts from this network; wait for Retry-After"),
+      headers: z.object({ "Retry-After": z.string().optional() }),
+    },
+    503: json(ErrorSchema, "`sign_in_unavailable`: Sign in with Apple is not set up on this server; `apple_unavailable`: Apple didn't answer, try again"),
     default: json(ErrorSchema, "Any other error"),
   },
 });
@@ -898,6 +929,39 @@ v1.openapi(signInRoute, async (c) => {
     return c.json({ error: "Wrong username or password.", code: "invalid_credentials" }, 401);
   }
   const { token, session } = await createHostSession(c.env.DB, c.env);
+  return c.json({ token, token_type: "Bearer", subject: session.subject, expires_at: session.expiresAt }, 201);
+});
+
+v1.openapi(appleSignInRoute, async (c) => {
+  c.header("Cache-Control", "no-store");
+  // Counted first, like the password sign-in: each attempt costs a call to Apple.
+  const ip = c.req.header("CF-Connecting-IP") ?? "unknown";
+  if (!(await c.env.ADMIN_AUTH_LIMITER.limit({ key: `apple-sign-in:${ip}` })).success) {
+    return c.json({ error: "Too many attempts. Try again in a minute.", code: "rate_limited" }, 429, { "Retry-After": "60" });
+  }
+  const unavailable = { error: "Sign-in is not available right now.", code: "sign_in_unavailable" };
+  if (!isAppleSignInConfigured(c.env) || !c.env.EVENT_ACCESS_SECRET) {
+    console.error(JSON.stringify({ msg: "apple_sign_in_unconfigured" }));
+    return c.json(unavailable, 503);
+  }
+  const { authorization_code: authorizationCode, nonce } = c.req.valid("json");
+  let identity: AppleIdentity;
+  try {
+    identity = await exchangeAppleCode(c.env, { authorizationCode, rawNonce: nonce });
+  } catch (error) {
+    if (!(error instanceof AppleSignInError)) throw error;
+    // The reason only: never the code, the nonce, a token or who it was.
+    console.warn(JSON.stringify({ msg: "apple_sign_in_failed", reason: error.reason }));
+    if (error.reason === "invalid_grant") {
+      return c.json({ error: "Apple sign-in didn't complete. Try again.", code: "invalid_apple_credential" }, 401);
+    }
+    if (error.reason === "apple_unavailable") {
+      return c.json({ error: "Apple isn't answering. Try again.", code: "apple_unavailable" }, 503);
+    }
+    return c.json(unavailable, 503);
+  }
+  const { userId } = await findOrCreateAppleUser(c.env.DB, c.env, identity);
+  const { token, session } = await createHostSession(c.env.DB, c.env, new Date(), { userId, subject: "apple", role: "host" });
   return c.json({ token, token_type: "Bearer", subject: session.subject, expires_at: session.expiresAt }, 201);
 });
 
