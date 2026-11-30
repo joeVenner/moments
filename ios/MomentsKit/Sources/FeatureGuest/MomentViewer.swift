@@ -561,7 +561,9 @@ private struct ViewerPage: View {
     }
 
     private func play() {
-        guard let url = moment.media.playbackURL.flatMap(URL.init(string:)) else { return }
+        guard let remote = moment.media.playbackURL.flatMap(URL.init(string:)) else { return }
+        // The demo event's videos are files in the app.
+        let url = images.localVideoFile(remote) ?? remote
         do {
             // Plays with sound even when the ring switch is on silent.
             try AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)

@@ -227,6 +227,38 @@ public struct QueuedUpload: Codable, Sendable, Hashable, Identifiable {
         retryAt = nil
     }
 
+    /// How far a simulated upload is, for `showing(_:)`.
+    public enum SimulatedProgress: Sendable, Hashable {
+        case waiting
+        /// `sent` of `parts` equal parts stored.
+        case uploading(sent: Int, of: Int)
+        case finishing
+        case done(momentID: String)
+    }
+
+    /// This item as the uploads list shows it at `progress`. For the demo
+    /// event, which plays an upload without a server: the result is only
+    /// ever displayed, never handed to the queue.
+    public func showing(_ progress: SimulatedProgress) -> QueuedUpload {
+        var copy = self
+        switch progress {
+        case .waiting:
+            copy.phase = .prepared
+            copy.session = nil
+            copy.uploaded = []
+        case let .uploading(sent, parts):
+            let parts = max(1, parts)
+            copy.phase = .uploading
+            copy.session = SessionRef(id: "simulated", partSize: 1, partCount: parts)
+            copy.uploaded = Set((0..<parts).prefix(max(0, sent)))
+        case .finishing:
+            copy.phase = .finishing
+        case let .done(momentID):
+            copy.phase = .done(momentID: momentID)
+        }
+        return copy
+    }
+
     /// A failure "Try again" can fix (the others never will).
     public var canRetryByGuest: Bool {
         guard case let .failed(failure) = phase else { return false }

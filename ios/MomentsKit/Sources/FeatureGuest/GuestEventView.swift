@@ -133,7 +133,7 @@ public struct GuestEventView: View {
             if showsProgressAfterSharing, progress != nil { isShowingProgress = true }
             showsProgressAfterSharing = false
         }) { model in
-            UploadView(model: model) {
+            UploadView(model: model, notice: dependencies.uploads?.notice) {
                 sharedBatches += 1
                 showsProgressAfterSharing = true
             }
@@ -195,6 +195,16 @@ public struct GuestEventView: View {
             }
             if let source = dependencies.uploads?.progress {
                 progress = UploadProgressModel.live(eventSlug: join.slug.value, source: source)
+            }
+        }
+        // A finished upload is in the feed now: show it without waiting for
+        // the next poll, and the new points once the batch is through.
+        .onChange(of: progress?.doneCount) { old, new in
+            guard let old, let new, new > old else { return }
+            let isBatchDone = progress?.activeCount == 0
+            Task {
+                await feed?.poll()
+                if isBatchDone { await leaderboard?.refresh() }
             }
         }
         // VoiceOver hears uploads start and finish, as in the App Clip. Not

@@ -67,3 +67,20 @@ private func fetcher(status: Int = 200, body: Data = Data("img".utf8), recorder:
         }
     }
 }
+
+@Suite struct MediaFetcherLocalFileTests {
+    private let identity = ClientIdentity(version: "1.0", build: "7")
+    private let file = URL(filePath: "/tmp/clip.mp4")
+
+    @Test func aLocalFileStandsInOnlyForOurOwnOrigin() throws {
+        let fetcher = try MediaFetcher(baseURL: URL(string: "https://demo.moments.invalid")!, identity: identity, localFiles: { [file] _ in file })
+        #expect(fetcher.localFile(for: URL(string: "https://demo.moments.invalid/media/clip.mp4")!) == file)
+        #expect(fetcher.localFile(for: URL(string: "https://moments-hq.com/media/clip.mp4")!) == nil)
+        #expect(fetcher.localFile(for: URL(string: "http://demo.moments.invalid/media/clip.mp4")!) == nil)
+    }
+
+    @Test func aFetcherWithoutLocalFilesHasNone() throws {
+        let fetcher = try MediaFetcher(baseURL: URL(string: "https://moments-hq.com")!, identity: identity)
+        #expect(fetcher.localFile(for: URL(string: "https://moments-hq.com/media/clip.mp4")!) == nil)
+    }
+}

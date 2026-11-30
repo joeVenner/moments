@@ -15,21 +15,36 @@ public struct MediaFetcher: Sendable {
     private let origin: (scheme: String, host: String, port: Int?)
     private let identity: ClientIdentity
     private let load: Load
+    private let localFiles: (@Sendable (URL) -> URL?)?
 
-    /// - Parameter load: tests only; the default uses the API client's
-    ///   hardened session (no redirects, cookies or cache).
-    public init(baseURL: URL, identity: ClientIdentity, load: Load? = nil) throws {
+    /// - Parameters:
+    ///   - load: tests and the demo event only; the default uses the API
+    ///     client's hardened session (no redirects, cookies or cache).
+    ///   - localFiles: the demo event only: a file on this device to play
+    ///     in place of one of its video URLs (see `localFile(for:)`).
+    public init(
+        baseURL: URL, identity: ClientIdentity, load: Load? = nil, localFiles: (@Sendable (URL) -> URL?)? = nil
+    ) throws {
         guard MomentsClient.isAllowedBaseURL(baseURL),
               let scheme = baseURL.scheme?.lowercased(), let host = baseURL.host()?.lowercased()
         else { throw MomentsClient.ConfigurationError.insecureBaseURL }
         origin = (scheme, host, baseURL.port)
         self.identity = identity
+        self.localFiles = localFiles
         if let load {
             self.load = load
         } else {
             let session = MomentsClient.makeSession()
             self.load = { request, maxBytes in try await Self.boundedLoad(session, request, maxBytes: maxBytes) }
         }
+    }
+
+    /// A file on this device that holds the video at `url`, for a player
+    /// (which can't go through `data(for:)`). Only for URLs on this
+    /// fetcher's own origin; nil everywhere but the demo event.
+    public func localFile(for url: URL) -> URL? {
+        guard let localFiles, isOwnOrigin(url) else { return nil }
+        return localFiles(url)
     }
 
     /// Whether `url` is on the API's origin (and so may carry the grant).

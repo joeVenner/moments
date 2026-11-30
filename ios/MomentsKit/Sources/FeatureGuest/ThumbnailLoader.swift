@@ -23,6 +23,9 @@ public actor ThumbnailLoader {
     public static let maxThumbnailBytes = 15 * 1024 * 1024
 
     private let fetch: Fetch
+    /// A file on this device to play for a video URL (the demo event's
+    /// videos); nil from every other loader.
+    public nonisolated let localVideoFile: @Sendable (URL) -> URL?
     private let cache = NSCache<NSString, Box>()
     private var inFlight: [String: (task: Task<CGImage, any Error>, waiters: Int)] = [:]
     private let limiter: Limiter
@@ -37,8 +40,12 @@ public actor ThumbnailLoader {
 
     public enum LoadError: Error, Equatable { case undecodable }
 
-    public init(fetch: @escaping Fetch, maxConcurrentLoads: Int = ThumbnailLoader.maxConcurrentLoads) {
+    public init(
+        fetch: @escaping Fetch, maxConcurrentLoads: Int = ThumbnailLoader.maxConcurrentLoads,
+        localVideoFile: @escaping @Sendable (URL) -> URL? = { _ in nil }
+    ) {
         self.fetch = fetch
+        self.localVideoFile = localVideoFile
         limiter = Limiter(slots: max(1, maxConcurrentLoads))
         cache.totalCostLimit = Self.cacheCostLimit
     }
@@ -51,7 +58,7 @@ public actor ThumbnailLoader {
     ) {
         self.init(fetch: { url in
             try await fetcher.data(for: url, accessGrant: accessGrant(), maxBytes: maxBytes)
-        }, maxConcurrentLoads: maxConcurrentLoads)
+        }, maxConcurrentLoads: maxConcurrentLoads, localVideoFile: { fetcher.localFile(for: $0) })
     }
 
     /// Forget every image (access to the event was lost).

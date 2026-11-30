@@ -272,3 +272,23 @@ private final class Watches: @unchecked Sendable {
         return stream
     }
 }
+
+@Suite struct SimulatedUploadProgressTests {
+    @Test func aSimulatedUploadShowsItsProgress() {
+        let upload = item()
+        #expect(upload.showing(.waiting).uploadedFraction == 0)
+        let half = upload.showing(.uploading(sent: 4, of: 8))
+        #expect(half.phase == .uploading)
+        #expect(half.uploadedFraction == 0.5)
+        #expect(UploadProgressModel.row(half).status == .uploading(0.5))
+        // Out-of-range counts are clamped, never a crash or a bar past full.
+        #expect(upload.showing(.uploading(sent: 99, of: 8)).uploadedFraction == 1)
+        #expect(upload.showing(.uploading(sent: -1, of: 0)).uploadedFraction == 0)
+        #expect(upload.showing(.finishing).phase == .finishing)
+        #expect(upload.showing(.done(momentID: "m1")).phase == .done(momentID: "m1"))
+        #expect(upload.showing(.done(momentID: "m1")).isFinished)
+        // The original is untouched, and the item keeps its identity.
+        #expect(upload.phase == .prepared)
+        #expect(half.id == upload.id)
+    }
+}
