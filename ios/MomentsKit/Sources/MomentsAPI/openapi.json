@@ -2937,6 +2937,76 @@
         }
       }
     },
+    "/admin/account": {
+      "delete": {
+        "operationId": "deleteAccount",
+        "tags": [
+          "Host"
+        ],
+        "summary": "Delete the signed-in host's account, events and media",
+        "description": "Permanent. Every session stops working, the events disappear for guests at once and their photos and videos are deleted within hours. An App Store subscription is not cancelled: only the host can do that, in Settings.",
+        "security": [
+          {
+            "hostSession": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "`host_auth_required`: sign in again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`reauth_required`: the session is older than 10 minutes; sign in again, then repeat. `not_a_host`: the operator's account can't be deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "This app build is too old; show the update screen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any other error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/events/{slug}": {
       "get": {
         "operationId": "getEvent",
