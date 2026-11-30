@@ -21,7 +21,9 @@ export async function deleteHostAccount(
   now: Date = new Date(),
   fetcher: typeof fetch = fetch
 ): Promise<void> {
-  await revokeAppleSignIn(db, env, userId, now, fetcher);
+  // Read before the identity row goes, used after: a deletion that fails
+  // must not leave an account whose Apple sign-in is already revoked.
+  const refreshToken = await storedRefreshToken(db, env, userId);
   const at = sqlTimestamp(now);
   await db.batch([
     // First, so nothing below can race a request from a still-valid session.
@@ -42,6 +44,35 @@ export async function deleteHostAccount(
       )
       .bind(userId, at),
   ]);
+  if (refreshToken) await revokeAppleSignIn(env, refreshToken, now, fetcher);
+}
+
+/** A session must be this new to delete the account: a stolen older token can't. */
+export const DELETE_ACCOUNT_SESSION_MAX_AGE_SECONDS = 10 * 60;
+
+/** Whether a session opened at `createdAt` (SQL timestamp) is new enough to delete its account. */
+export function canDeleteAccountWith(createdAt: string, now: Date = new Date()): boolean {
+  const oldest = sqlTimestamp(new Date(now.getTime() - DELETE_ACCOUNT_SESSION_MAX_AGE_SECONDS * 1000));
+  return createdAt >= oldest;
+}
+
+/** The host's Apple refresh token, or null: none stored, no key, or unreadable. */
+async function storedRefreshToken(db: D1Database, env: AppleSignInEnv, userId: string): Promise<string | null> {
+  try {
+    const identity = await db
+      .prepare("SELECT subject, refresh_token_enc FROM auth_identities WHERE user_id = ? AND provider = 'apple'")
+      .bind(userId)
+      .first<{ subject: string; refresh_token_enc: string | null }>();
+    if (!identity?.refresh_token_enc || !isAppleSignInConfigured(env)) return null;
+    return await decryptRefreshToken(env, identity.subject, identity.refresh_token_enc);
+  } catch (error) {
+    logRevokeFailure(error);
+    return null;
+  }
+}
+
+function logRevokeFailure(error: unknown): void {
+  console.warn(JSON.stringify({ scope: "auth", event: "apple_revoke_failed", error: error instanceof Error ? error.name : "unknown" }));
 }
 
 /**
@@ -49,16 +80,10 @@ export async function deleteHostAccount(
  * in with Apple" list. Best effort: an outage at Apple, a missing key or a
  * token we can't read must not keep someone from deleting their account.
  */
-async function revokeAppleSignIn(db: D1Database, env: AppleSignInEnv, userId: string, now: Date, fetcher: typeof fetch): Promise<void> {
+async function revokeAppleSignIn(env: AppleSignInEnv, refreshToken: string, now: Date, fetcher: typeof fetch): Promise<void> {
   try {
-    const identity = await db
-      .prepare("SELECT subject, refresh_token_enc FROM auth_identities WHERE user_id = ? AND provider = 'apple'")
-      .bind(userId)
-      .first<{ subject: string; refresh_token_enc: string | null }>();
-    if (!identity?.refresh_token_enc || !isAppleSignInConfigured(env)) return;
-    const refreshToken = await decryptRefreshToken(env, identity.subject, identity.refresh_token_enc);
-    if (refreshToken) await revokeAppleToken(env, refreshToken, now, fetcher);
+    await revokeAppleToken(env, refreshToken, now, fetcher);
   } catch (error) {
-    console.warn(JSON.stringify({ scope: "auth", event: "apple_revoke_failed", error: error instanceof Error ? error.name : "unknown" }));
+    logRevokeFailure(error);
   }
 }

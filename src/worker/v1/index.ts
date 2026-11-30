@@ -58,7 +58,7 @@ import {
 import { AppStoreError, isAppStoreConfigured, TRANSACTION_ID } from "../appStoreApi";
 import { unverifiedClaims } from "../appleJwt";
 import { syncPurchase, type SyncOutcome } from "../storeSync";
-import { deleteHostAccount } from "../accountDeletion";
+import { canDeleteAccountWith, deleteHostAccount } from "../accountDeletion";
 import { ADMIN_RETRY_AFTER_SECONDS, attemptAdminLogin } from "../adminLogin";
 import { getAdminEventDetail, listAdminEvents } from "../adminEvents";
 import { findHostEvent, findHostMomentEvent, ownerScope, type HostEventRef } from "../eventOwnership";
@@ -815,7 +815,10 @@ const deleteAccountRoute = createRoute({
   security: HOST_SECURITY,
   responses: {
     204: { description: "Deleted" },
-    403: json(ErrorSchema, "`not_a_host`: the operator's account can't be deleted"),
+    403: json(
+      ErrorSchema,
+      "`reauth_required`: the session is older than 10 minutes; sign in again, then repeat. `not_a_host`: the operator's account can't be deleted"
+    ),
     429: json(ErrorSchema, "`rate_limited`"),
     ...hostErrors,
   },
@@ -1329,6 +1332,11 @@ v1.openapi(deleteAccountRoute, async (c) => {
   if (session.role === "operator") return c.json({ error: "This account can't be deleted.", code: "not_a_host" }, 403);
   if (!(await c.env.ADMIN_AUTH_LIMITER.limit({ key: `delete-account:${session.id}` })).success) {
     return c.json({ error: "Too many attempts. Try again in a minute.", code: "rate_limited" }, 429);
+  }
+  // Irreversible, so a token alone is not enough: the host signs in again
+  // just before (the app does this as part of deleting).
+  if (!canDeleteAccountWith(session.createdAt)) {
+    return c.json({ error: "Sign in again to delete your account.", code: "reauth_required" }, 403);
   }
   await deleteHostAccount(c.env.DB, c.env, session.userId);
   console.log(JSON.stringify({ scope: "auth", event: "account_deleted" }));

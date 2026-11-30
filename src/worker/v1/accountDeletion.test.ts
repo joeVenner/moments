@@ -195,6 +195,22 @@ describe("DELETE /api/v1/admin/account", () => {
     expect(count("store_subscriptions")).toBe(0);
   });
 
+  it("writes nothing for an account deleted while Apple was answering", async () => {
+    const host = await signIn("apple-user-1");
+    subscribe("1000", host.userId);
+    const real = store.fetch;
+    // The deletion lands between the owner check and the writes.
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).includes("/subscriptions/")) {
+        sqlite.raw.prepare("UPDATE users SET status = 'deleted', deleted_at = datetime('now') WHERE id = ?").run(host.userId);
+      }
+      return real(input, init);
+    });
+    await call("/appstore/notifications", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(store.notification("1000", "n-1")) });
+    expect(count("store_subscriptions")).toBe(0);
+    expect(count("plans")).toBe(0);
+  });
+
   it("refuses the operator, a missing session and too many attempts", async () => {
     const operator = await createHostSession(sqlite.db, env());
     const refused = await deleteAccount(operator.token);
@@ -204,6 +220,13 @@ describe("DELETE /api/v1/admin/account", () => {
     expect((await call("/admin/account", { method: "DELETE" })).status).toBe(401);
 
     const host = await signIn("apple-user-1");
+    // A session older than ten minutes must sign in again first.
+    sqlite.raw.prepare("UPDATE host_sessions SET created_at = datetime('now', '-11 minutes') WHERE user_id = ?").run(host.userId);
+    const stale = await deleteAccount(host.token);
+    expect(stale.status).toBe(403);
+    expect(ErrorSchema.parse(await stale.json()).code).toBe("reauth_required");
+    expect(count("users", "status = 'deleted'")).toBe(0);
+    sqlite.raw.prepare("UPDATE host_sessions SET created_at = datetime('now', '-9 minutes') WHERE user_id = ?").run(host.userId);
     limiter.limit.mockResolvedValue({ success: false });
     expect((await deleteAccount(host.token)).status).toBe(429);
     expect(count("users", "status = 'deleted'")).toBe(0);

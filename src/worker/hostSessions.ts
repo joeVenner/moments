@@ -30,6 +30,8 @@ export interface HostSession {
   /** That user's role: the operator sees every event. */
   role: HostRole;
   expiresAt: string;
+  /** When it was opened (UTC SQL timestamp): deleting the account needs a recent one. */
+  createdAt: string;
 }
 
 const TOKEN_PREFIX = "hs_";
@@ -109,6 +111,7 @@ export async function createHostSession(
     userId: owner.userId,
     role: owner.role,
     expiresAt: sqlTimestamp(new Date(now.getTime() + HOST_SESSION_TTL_DAYS * 86_400_000)),
+    createdAt: sqlTimestamp(now),
   };
   await db.batch([
     db.prepare("DELETE FROM host_sessions WHERE expires_at <= ?").bind(sqlTimestamp(now)),
@@ -116,7 +119,7 @@ export async function createHostSession(
       .prepare(
         "INSERT INTO host_sessions (id, token_hash, subject, user_id, credential_tag, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
       )
-      .bind(session.id, await hashToken(token), session.subject, session.userId, tag, sqlTimestamp(now), session.expiresAt),
+      .bind(session.id, await hashToken(token), session.subject, session.userId, tag, session.createdAt, session.expiresAt),
   ]);
   return { token, session };
 }
@@ -138,16 +141,16 @@ export async function resolveHostSession(
   // matches no one, so it is refused rather than guessed to be the operator's.
   const row = await db
     .prepare(
-      `SELECT s.id, s.subject, s.user_id, u.role, s.credential_tag, s.expires_at
+      `SELECT s.id, s.subject, s.user_id, u.role, s.credential_tag, s.expires_at, s.created_at
        FROM host_sessions s JOIN users u ON u.id = s.user_id
        WHERE s.token_hash = ?1 AND s.expires_at > ?2 AND u.status = 'active'`
     )
     .bind(await hashToken(token), sqlTimestamp(now))
-    .first<{ id: string; subject: HostSubject; user_id: string; role: HostRole; credential_tag: string; expires_at: string }>();
+    .first<{ id: string; subject: HostSubject; user_id: string; role: HostRole; credential_tag: string; expires_at: string; created_at: string }>();
   if (!row) return null;
   const tag = await sessionTag(env, row.subject);
   if (!tag || !timingSafeEqual(row.credential_tag, tag)) return null;
-  return { id: row.id, subject: row.subject, userId: row.user_id, role: row.role, expiresAt: row.expires_at };
+  return { id: row.id, subject: row.subject, userId: row.user_id, role: row.role, expiresAt: row.expires_at, createdAt: row.created_at };
 }
 
 export async function deleteHostSession(db: D1Database, sessionId: string): Promise<void> {

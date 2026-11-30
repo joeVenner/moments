@@ -2965,7 +2965,7 @@
             }
           },
           "403": {
-            "description": "`not_a_host`: the operator's account can't be deleted",
+            "description": "`reauth_required`: the session is older than 10 minutes; sign in again, then repeat. `not_a_host`: the operator's account can't be deleted",
             "content": {
               "application/json": {
                 "schema": {

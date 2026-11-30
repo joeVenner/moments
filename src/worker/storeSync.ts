@@ -152,8 +152,10 @@ async function syncSubscription(
   await db.batch([
     db
       .prepare(
+        // Only for a host who still exists: an account deleted while Apple
+        // was answering must not get its subscription row back.
         `INSERT INTO store_subscriptions (original_transaction_id, user_id, environment, product_id, status, expires_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+         SELECT ?1, ?2, ?3, ?4, ?5, ?6 WHERE EXISTS (SELECT 1 FROM users WHERE id = ?2 AND role = 'host' AND status = 'active')
          ON CONFLICT (original_transaction_id) DO UPDATE SET
            product_id = excluded.product_id, status = excluded.status, expires_at = excluded.expires_at,
            updated_at = datetime('now')`
