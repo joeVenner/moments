@@ -46,9 +46,10 @@ struct DemoMedia: Sendable {
         }
     }
 
+    /// Letters, digits, dot, dash and underscore, not starting with a dot:
+    /// what the importer names its files, and nothing a path could hide in.
     static func isPlainFileName(_ name: String) -> Bool {
-        !name.isEmpty && name.count <= 120 && name != "." && name != ".." && !name.contains("/") && !name.contains("\\")
-            && !name.contains("\0")
+        name.wholeMatch(of: /[A-Za-z0-9][A-Za-z0-9._-]{0,119}/) != nil
     }
 
     /// A fetcher that reads the demo's files instead of the network; videos

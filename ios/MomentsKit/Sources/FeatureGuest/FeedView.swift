@@ -311,7 +311,7 @@ struct MomentThumbnail: View {
         let loader = thumbnails
         let pixelSize = Self.pixelSize
         do {
-            if imageURLs.isEmpty, let video = moment.media.posterSourceURL.flatMap(URL.init(string:)) {
+            if imageURLs.isEmpty, let video = moment.media.posterSourceURL.flatMap(URL.init(string:)).flatMap(loader.playableURL) {
                 // A video with no poster: a frame read from the file itself.
                 image = try await VideoPosterLoader.shared.poster(for: video, maxPixelSize: pixelSize)
             } else {

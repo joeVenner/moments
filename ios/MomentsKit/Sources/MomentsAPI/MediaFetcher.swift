@@ -47,6 +47,15 @@ public struct MediaFetcher: Sendable {
         return localFiles(url)
     }
 
+    /// What a player (AVFoundation, which does its own networking) may be
+    /// given for `url`: the URL itself, except where this fetcher serves
+    /// its origin from local files. There it is the file, or nil when the
+    /// file is missing: such a URL must never be tried on the network.
+    public func playableURL(for url: URL) -> URL? {
+        guard localFiles != nil, isOwnOrigin(url) else { return url }
+        return localFile(for: url)
+    }
+
     /// Whether `url` is on the API's origin (and so may carry the grant).
     public func isOwnOrigin(_ url: URL) -> Bool {
         url.scheme?.lowercased() == origin.scheme && url.host()?.lowercased() == origin.host

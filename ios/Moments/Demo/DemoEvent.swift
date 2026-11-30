@@ -65,12 +65,18 @@ final class DemoEvent {
         let root = stagingRoot
         return Task.detached(priority: .utility) {
             await uploads?.end()
+            // Picked originals still waiting to be prepared (they carry
+            // location data). Only the demo's share sheet can be using the
+            // inbox while the demo is open.
+            GuestUploadsLaunch.clearLeftovers()
             guard let root else { return }
             do {
                 try FileManager.default.removeItem(at: root)
             } catch {
                 // Left for the sweep at the next launch (`clearLeftovers`).
-                Self.logger.error("demo staging folder not deleted: \(String(describing: error), privacy: .public)")
+                // Domain and code only: the error's text holds a path.
+                let failure = error as NSError
+                Self.logger.error("demo staging folder not deleted: \(failure.domain, privacy: .public) \(failure.code, privacy: .public)")
             }
         }
     }
@@ -118,7 +124,8 @@ final class DemoEvent {
             do {
                 try fileManager.removeItem(at: directory.appending(path: name))
             } catch {
-                logger.error("leftover demo folder not deleted: \(String(describing: error), privacy: .public)")
+                let failure = error as NSError
+                logger.error("leftover demo folder not deleted: \(failure.domain, privacy: .public) \(failure.code, privacy: .public)")
             }
         }
     }

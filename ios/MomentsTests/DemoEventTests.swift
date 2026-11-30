@@ -218,9 +218,9 @@ private func stagedUpload(id: UUID = UUID(), in root: URL, type: String = "image
         let asset = AVURLAsset(url: file)
         #expect(try await asset.load(.isPlayable))
         #expect(try await asset.load(.duration).seconds > 4)
-        // A real event's video has no file here: it plays from its URL.
-        #expect(fetcher.localFile(for: try #require(URL(string: "https://moments-hq.com/media/a.mp4"))) == nil)
-        #expect(fetcher.localFile(for: try #require(URL(string: DemoMedia.url(bundled: "demo-missing.mp4")))) == nil)
+        #expect(fetcher.playableURL(for: remote) == file)
+        // A demo URL with no file is never handed to a player.
+        #expect(fetcher.playableURL(for: try #require(URL(string: DemoMedia.url(bundled: "demo-missing.mp4")))) == nil)
     }
 }
 
@@ -409,8 +409,8 @@ private func stagedUpload(id: UUID = UUID(), in root: URL, type: String = "image
         #expect(local.path(percentEncoded: false) == itemFolder.appending(path: "video.mp4").path(percentEncoded: false))
         #expect(try await AVURLAsset(url: local).load(.isPlayable))
         await demo.end().value
-        // Gone with the demo: the viewer falls back to the URL, which can't resolve.
-        #expect(demo.dependencies.mediaFetcher.localFile(for: remote) == nil)
+        // Gone with the demo: nothing to play, and never a request.
+        #expect(demo.dependencies.mediaFetcher.playableURL(for: remote) == nil)
     }
 
     @Test func leftoverDemoFoldersAreRemovedAtLaunch() throws {
