@@ -5,6 +5,7 @@ import { deleteAdminMoment } from "./adminModeration";
 import type { Env, EventRow, MomentRow, LeaderboardEntry, UploadRow } from "./types";
 import { insertEvent, normalizeDate } from "./eventWrites";
 import { OPERATOR_USER_ID } from "./hostSessions";
+import { runPlanUpkeep } from "./planLifecycle";
 import { canGuestsView, canStartWebUpload, EVENT_NOT_HOSTED, isPlanEvent, webUploaderEnv } from "./eventPlanAccess";
 import { upsertParticipant } from "./participants";
 import { lifecycleChangeFrom, type SettingsRefusal, updateEventAccess, updateEventLifecycle } from "./eventSettings";
@@ -1791,5 +1792,7 @@ export default {
         .then(stage("orphans", () => abortOrphanUploads(env)))
     );
     ctx.waitUntil(pruneAccessFailures(env));
+    // Its own budget of calls (Apple, D1): not R2, so it needn't queue behind the stages above.
+    ctx.waitUntil(stage("plans", () => runPlanUpkeep(env))());
   },
 } satisfies ExportedHandler<Env>;
