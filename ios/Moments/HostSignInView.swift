@@ -23,7 +23,9 @@ struct HostSignInView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(MomentsColor.background.ignoresSafeArea())
         .onChange(of: username) { failure = nil }
-        .onChange(of: password) { failure = nil }
+        .onChange(of: password) { _, new in
+            if Self.passwordEditClearsFailure(new) { failure = nil }
+        }
         .onAppear { focus = .username }
         // Never leave a typed password behind.
         .onDisappear { password = "" }
@@ -99,6 +101,12 @@ struct HostSignInView: View {
                 break
             }
         }
+    }
+
+    /// A failed sign-in empties the password itself; only typing a new one
+    /// should take the message away, or it would never be seen.
+    static func passwordEditClearsFailure(_ password: String) -> Bool {
+        !password.isEmpty
     }
 
     static func message(for failure: HostAccount.SignInFailure) -> String {
