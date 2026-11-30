@@ -40,12 +40,6 @@ struct HostPlanOffer: View {
                     row(id: plan.id, guests: plan.guests)
                 }
             }
-            if let notice = store.notice {
-                Text(HostStoreNotice.message(for: notice))
-                    .font(MomentsFont.caption())
-                    .foregroundStyle(MomentsColor.accent)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
             Button {
                 Task { await store.buy(selectedID) }
             } label: {
@@ -57,7 +51,7 @@ struct HostPlanOffer: View {
                 }
             }
             .buttonStyle(.momentsPrimary)
-            .disabled(store.isBusy || store.products[selectedID] == nil)
+            .disabled(!store.canBuy || store.products[selectedID] == nil)
             if store.didFailLoadingProducts, !store.isLoadingProducts {
                 Button("Prices couldn't be loaded. Try again.") { Task { await store.loadProducts() } }
                     .buttonStyle(.plain)
@@ -113,6 +107,7 @@ struct HostPlanOffer: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+        .accessibilityHint(Text("Monthly hosting plan"))
     }
 
     /// What App Review expects beside a subscription: how it renews, the
@@ -158,7 +153,7 @@ struct HostExtraEventButton: View {
     let store: HostStoreModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.xs) {
+        Group {
             Button {
                 Task { await store.buy(HostCatalog.extraEventID) }
             } label: {
@@ -172,13 +167,7 @@ struct HostExtraEventButton: View {
                 }
             }
             .buttonStyle(.momentsSecondary)
-            .disabled(store.isBusy || store.products[HostCatalog.extraEventID] == nil)
-            if let notice = store.notice {
-                Text(HostStoreNotice.message(for: notice))
-                    .font(MomentsFont.caption())
-                    .foregroundStyle(MomentsColor.accent)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            .disabled(!store.canBuy || store.products[HostCatalog.extraEventID] == nil)
         }
         .task { await store.loadProducts() }
     }
@@ -193,7 +182,8 @@ enum HostStoreNotice {
         case .planRequired: String(localized: "An extra event needs an active plan first.")
         case .nothingToRestore: String(localized: "No purchases to restore for this account.")
         case .offline: String(localized: "You're offline. Your purchase is safe; we'll confirm it when you're back online.")
-        case .failed: String(localized: "The purchase didn't go through. You weren't charged.")
+        case .signInAgain: String(localized: "Sign in again to finish your purchase. You won't be charged again.")
+        case .failed: String(localized: "The purchase didn't go through. If you were charged, tap Restore purchases.")
         }
     }
 }

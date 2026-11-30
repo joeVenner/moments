@@ -60,7 +60,7 @@ struct HostDeleteAccountView: View {
                 finish(result)
             }
             .signInWithAppleButtonStyle(.white)
-            .frame(height: 50)
+            .frame(minHeight: 50)
             .clipShape(RoundedRectangle(cornerRadius: Radius.control))
             .disabled(account.isDeleting)
             .opacity(account.isDeleting ? 0.5 : 1)

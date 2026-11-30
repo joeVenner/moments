@@ -84,7 +84,11 @@ public final class HostStoreModel {
         case planRequired
         /// Restore found nothing to restore.
         case nothingToRestore
+        /// Paid, not confirmed yet because the phone is offline.
         case offline
+        /// Paid, but the session ended before the server heard: sign in again.
+        case signInAgain
+        /// The App Store refused or couldn't complete the purchase.
         case failed
     }
 
@@ -100,21 +104,50 @@ public final class HostStoreModel {
     /// Whether this host can buy at all (false for the operator and signed out).
     public var canPurchase: Bool { account.purchaseToken != nil }
     public var isBusy: Bool { purchasingID != nil || isRestoring }
+    /// A purchase is paid for but the server hasn't confirmed it yet: buying
+    /// again now would charge twice.
+    public var hasUnconfirmedPurchase: Bool { !unconfirmed.isEmpty }
+    public var canBuy: Bool { canPurchase && !isBusy && !hasUnconfirmedPurchase }
 
     @ObservationIgnored private let provider: any PurchaseProvider
     @ObservationIgnored private let service: any HostService
     @ObservationIgnored private let account: HostAccount
     /// Called with the plan the server answered, after any confirmed purchase.
     @ObservationIgnored public var onPlanChanged: (@MainActor (HostPlan?) -> Void)?
-    /// Reported (or refused for good) this launch: the server limits reports per session.
+    /// Dealt with for good this launch: confirmed, or someone else's.
     @ObservationIgnored private var settled: Set<String> = []
+    /// Paid for, not yet confirmed by the server.
+    private var unconfirmed: Set<String> = []
+    /// Being reported right now (two refreshes can overlap).
+    @ObservationIgnored private var inFlight: Set<String> = []
+    /// When an unconfirmed one may be reported again: the server limits reports per session.
+    @ObservationIgnored private var nextTry: [String: Date] = [:]
+    @ObservationIgnored private let now: @Sendable () -> Date
+    /// The host the notice and the unconfirmed purchases belong to.
+    @ObservationIgnored private var owner: UUID?
+    /// Between two background reports of the same transaction.
+    static let retryInterval: TimeInterval = 30
     @ObservationIgnored private var listener: Task<Void, Never>?
     @ObservationIgnored private let logger = Logger(subsystem: "moments", category: "host-store")
 
-    public init(provider: any PurchaseProvider, service: any HostService, account: HostAccount) {
+    public init(
+        provider: any PurchaseProvider, service: any HostService, account: HostAccount,
+        now: @escaping @Sendable () -> Date = { Date() }
+    ) {
         self.provider = provider
         self.service = service
         self.account = account
+        self.now = now
+    }
+
+    /// Another host (or none) is signed in since last time: what was shown
+    /// and what was waiting is not theirs.
+    private func scopeToAccount() {
+        guard owner != account.purchaseToken else { return }
+        owner = account.purchaseToken
+        notice = nil
+        unconfirmed = []
+        nextTry = [:]
     }
 
     /// Starts listening for transactions (once, at launch). Safe to call again.
@@ -132,6 +165,7 @@ public final class HostStoreModel {
     /// Call when the Hosting tab appears and when the app comes forward.
     public func refresh() async {
         await account.loadPurchaseToken()
+        scopeToAccount()
         guard canPurchase else { return }
         for purchase in await provider.unfinished() { await report(purchase) }
     }
@@ -151,7 +185,8 @@ public final class HostStoreModel {
     }
 
     public func buy(_ productID: String) async {
-        guard !isBusy, let token = account.purchaseToken else { return }
+        scopeToAccount()
+        guard canBuy, let token = account.purchaseToken else { return }
         purchasingID = productID
         notice = nil
         defer { purchasingID = nil }
@@ -172,6 +207,7 @@ public final class HostStoreModel {
     /// Restore purchases: refreshes from the App Store and reports this
     /// host's subscriptions again.
     public func restore() async {
+        scopeToAccount()
         guard !isBusy, canPurchase else { return }
         isRestoring = true
         notice = nil
@@ -199,41 +235,56 @@ public final class HostStoreModel {
     public func clearNotice() { notice = nil }
 
     /// Reports one transaction. Returns nil when the server has it (or it
-    /// was already dealt with this launch), else what to tell the host.
+    /// needs nothing now), else what to tell the host. From here on the
+    /// host has paid: no outcome may read as "not charged".
     @discardableResult
     private func report(_ purchase: StorePurchase, isExplicit: Bool = false) async -> Notice? {
-        guard let mine = account.purchaseToken, let token = account.currentToken() else { return .failed }
+        let id = purchase.transactionID
+        scopeToAccount()
+        guard let mine = account.purchaseToken, let token = account.currentToken() else { return .signInAgain }
         // Bought under another Moments account on this Apple ID: the server
         // would refuse it; never finish it, its owner may still sign in here.
         guard purchase.appAccountToken == mine else { return .notYours }
-        guard isExplicit || !settled.contains(purchase.transactionID) else { return nil }
+        guard !settled.contains(id) else { return nil }
+        guard !inFlight.contains(id) else { return isExplicit ? .confirming : nil }
+        if !isExplicit, let next = nextTry[id], now() < next { return nil }
+        inFlight.insert(id)
+        defer { inFlight.remove(id) }
         do {
-            let plan = try await service.reportPurchase(token: token, transactionID: purchase.transactionID)
-            settled.insert(purchase.transactionID)
+            let plan = try await service.reportPurchase(token: token, transactionID: id)
+            settled.insert(id)
+            unconfirmed.remove(id)
             await purchase.finish()
             // Signed out or in again meanwhile: the plan is someone else's to show.
-            if account.currentToken() == token { onPlanChanged?(plan) }
+            if account.currentToken() == token {
+                if notice == .confirming || notice == .offline || notice == .pending { notice = nil }
+                onPlanChanged?(plan)
+            }
             return nil
-        } catch MomentsAPIError.hostAuthRequired {
-            account.sessionEnded(token: token)
-            return .failed
         } catch MomentsAPIError.purchaseNotYours {
-            settled.insert(purchase.transactionID)
+            settled.insert(id)
+            unconfirmed.remove(id)
             return .notYours
-        } catch MomentsAPIError.planRequired {
-            // Stays unfinished: it is granted once the host has a plan.
-            settled.insert(purchase.transactionID)
-            return .planRequired
-        } catch MomentsAPIError.transport {
-            return .offline
-        } catch is CancellationError {
-            return .failed
         } catch {
-            // Apple doesn't know it yet, the server can't ask, a rate limit:
-            // paid for, and reported again later.
-            logger.notice("purchase not confirmed: \(String(describing: type(of: error)), privacy: .public)")
-            settled.insert(purchase.transactionID)
-            return .confirming
+            // Paid and not confirmed: stays unfinished and is reported again
+            // (next foreground, next launch), never bought again meanwhile.
+            unconfirmed.insert(id)
+            nextTry[id] = now().addingTimeInterval(Self.retryInterval)
+            switch error as? MomentsAPIError {
+            case .hostAuthRequired:
+                account.sessionEnded(token: token)
+                return .signInAgain
+            case .planRequired:
+                // An Extra event before its plan; granted once there is one.
+                unconfirmed.remove(id)
+                return .planRequired
+            case .transport:
+                return .offline
+            default:
+                // Apple doesn't know it yet, the server can't ask, a rate limit.
+                logger.notice("purchase not confirmed: \(String(describing: type(of: error)), privacy: .public)")
+                return .confirming
+            }
         }
     }
 }

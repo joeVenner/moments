@@ -5,16 +5,18 @@ import Testing
 
 @Suite @MainActor struct HostStoreViewTests {
     @Test func everyStoreNoticeHasItsOwnMessage() {
-        let notices: [HostStoreModel.Notice] = [.pending, .confirming, .notYours, .planRequired, .nothingToRestore, .offline, .failed]
+        let notices: [HostStoreModel.Notice] = [.pending, .confirming, .notYours, .planRequired, .nothingToRestore, .offline, .signInAgain, .failed]
         let messages = notices.map(HostStoreNotice.message(for:))
         #expect(Set(messages).count == notices.count)
         #expect(messages.allSatisfy { !$0.isEmpty })
     }
 
-    /// A purchase the server hasn't confirmed must never read as a failed payment.
-    @Test func anUnconfirmedPurchaseIsNotCalledAFailure() {
-        #expect(HostStoreNotice.message(for: .confirming) != HostStoreNotice.message(for: .failed))
-        #expect(HostStoreNotice.message(for: .offline) != HostStoreNotice.message(for: .failed))
+    /// The app can't always know whether Apple charged: no message may promise it didn't.
+    @Test func noMessageClaimsTheHostWasNotCharged() {
+        let notices: [HostStoreModel.Notice] = [.pending, .confirming, .notYours, .planRequired, .nothingToRestore, .offline, .signInAgain, .failed]
+        for notice in notices {
+            #expect(!HostStoreNotice.message(for: notice).localizedCaseInsensitiveContains("weren't charged"))
+        }
     }
 
     @Test func deletingSaysNothingWhenItWorkedAndThatNothingWasDeletedWhenItDidNot() {

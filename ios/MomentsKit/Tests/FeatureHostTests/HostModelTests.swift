@@ -139,7 +139,15 @@ final class FakeHostService: HostService, @unchecked Sendable {
         try Task.checkCancellation()
         return try result.get()
     }
-    func hostSessionExpiry(token: String) async throws -> Date { Date.distantFuture }
+    private var _sessionExpiryError: Error?
+    var sessionExpiryError: Error? {
+        get { lock.withLock { _sessionExpiryError } }
+        set { lock.withLock { _sessionExpiryError = newValue } }
+    }
+    func hostSessionExpiry(token: String) async throws -> Date {
+        if let error = sessionExpiryError { throw error }
+        return Date.distantFuture
+    }
 
     private var _purchaseTokenResult: Result<UUID?, Error> = .success(nil)
     var purchaseTokenResult: Result<UUID?, Error> {
@@ -659,6 +667,33 @@ private func plan(
         let model = HostEventsModel(service: service, account: account(service, store: FlakyHostStore(live)))
         await model.load()
         #expect(model.phase == .loaded && model.plan == plan(.active))
+    }
+
+    @Test func aPlanThatCouldNotBeAskedIsNotNoPlan() async {
+        let service = FakeHostService()
+        service.planResult = .failure(MomentsAPIError.server(status: 503, code: nil))
+        let model = HostEventsModel(service: service, account: account(service, store: FlakyHostStore(live)))
+        await model.load()
+        #expect(model.phase == .loaded && model.plan == nil && !model.hasLoadedPlan)
+        service.planResult = .success(nil)
+        await model.load()
+        #expect(model.hasLoadedPlan)
+    }
+
+    @Test func aLoadAskedForDuringALoadRunsAfterIt() async {
+        let gate = Gate()
+        let service = FakeHostService(holding: gate, holdsSignIn: false)
+        let model = HostEventsModel(service: service, account: account(service, store: FlakyHostStore(live)))
+        let loading = Task { await model.load() }
+        while service.planTokens.isEmpty { await Task.yield() }
+        // A purchase was just confirmed: its plan shows at once and the list reloads.
+        service.planResult = .success(plan(.active))
+        let changed = Task { await model.planChanged(plan(.active)) }
+        await Task.yield()
+        await gate.open()
+        await loading.value
+        await changed.value
+        #expect(model.plan == plan(.active) && model.hasLoadedPlan && service.planTokens.count == 2)
     }
 
     @Test func asksForThePlanWithoutWaitingForTheEvents() async {

@@ -4812,16 +4812,6 @@
         }
       }
     },
-    "The purchase didn't go through. You weren't charged." : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L'achat n'a pas abouti. Vous n'avez pas été facturé."
-          }
-        }
-      }
-    },
     "The slideshow is coming soon." : {
       "localizations" : {
         "fr" : {
@@ -6124,6 +6114,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dézoomer"
+          }
+        }
+      }
+    },
+    "Sign in again to finish your purchase. You won't be charged again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnectez-vous pour finaliser votre achat. Vous ne serez pas facturé une seconde fois."
+          }
+        }
+      }
+    },
+    "The purchase didn't go through. If you were charged, tap Restore purchases." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'achat n'a pas abouti. Si vous avez été débité, touchez Restaurer les achats."
+          }
+        }
+      }
+    },
+    "Monthly hosting plan" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offre d'hébergement mensuelle"
           }
         }
       }

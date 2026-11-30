@@ -68,6 +68,7 @@ final class FakePurchases: PurchaseProvider, @unchecked Sendable {
     let model: HostStoreModel
     var plans: [HostPlan?] { box.plans }
     private let box = PlanBox()
+    let clock = TestClock(later)
 
     @MainActor final class PlanBox { var plans: [HostPlan?] = [] }
 
@@ -77,7 +78,7 @@ final class FakePurchases: PurchaseProvider, @unchecked Sendable {
         service.reportResult = .success(activePlan)
         account = HostAccount(service: service, store: InMemoryHostSessionStore())
         _ = await account.signInWithApple(authorizationCode: "c0de", nonce: "n0nce")
-        model = HostStoreModel(provider: purchases, service: service, account: account)
+        model = HostStoreModel(provider: purchases, service: service, account: account, now: { [clock] in clock.now })
         model.onPlanChanged = { [box] in box.plans.append($0) }
     }
 }
@@ -110,6 +111,7 @@ final class FakePurchases: PurchaseProvider, @unchecked Sendable {
         (.transport(.notConnectedToInternet), .offline),
         (.purchaseNotYours, .notYours),
         (.planRequired, .planRequired),
+        (.hostAuthRequired, .signInAgain),
     ])
     func aPurchaseTheServerCannotConfirmIsNeverFinished(_ error: MomentsAPIError, _ notice: HostStoreModel.Notice) async {
         let setup = await Setup()
@@ -146,17 +148,79 @@ final class FakePurchases: PurchaseProvider, @unchecked Sendable {
         #expect(setup.service.reports.count == 2)
     }
 
-    @Test func anUnconfirmedPurchaseIsNotReportedAgainThisLaunchButAnOfflineOneIs() async {
+    @Test func anUnconfirmedPurchaseIsReportedAgainLaterButNotAtOnce() async {
         let setup = await Setup()
         setup.purchases.unfinishedIDs = [("1000", me)]
-        setup.service.reportResult = .failure(MomentsAPIError.transport(.timedOut))
-        await setup.model.refresh()
-        await setup.model.refresh()
-        #expect(setup.service.reports.count == 2)
         setup.service.reportResult = .failure(MomentsAPIError.purchaseNotFound)
         await setup.model.refresh()
+        // Foregrounded again right away: the server limits reports per session.
         await setup.model.refresh()
-        #expect(setup.service.reports.count == 3 && setup.purchases.finished.isEmpty)
+        #expect(setup.service.reports.count == 1 && setup.model.hasUnconfirmedPurchase)
+        setup.clock.set(later.addingTimeInterval(HostStoreModel.retryInterval + 1))
+        setup.service.reportResult = .success(activePlan)
+        await setup.model.refresh()
+        #expect(setup.service.reports.count == 2 && setup.purchases.finished == ["1000"])
+        #expect(!setup.model.hasUnconfirmedPurchase && setup.plans == [activePlan])
+    }
+
+    @Test func nothingCanBeBoughtWhileAPurchaseWaitsForConfirmation() async {
+        let setup = await Setup()
+        setup.service.reportResult = .failure(MomentsAPIError.storeUnavailable)
+        setup.purchases.purchaseResult = .success(.purchased(setup.purchases.make("1000", product: HostCatalog.extraEventID)))
+        await setup.model.buy(HostCatalog.extraEventID)
+        #expect(setup.model.notice == .confirming && !setup.model.canBuy)
+        await setup.model.buy(HostCatalog.extraEventID)
+        await setup.model.buy("moments.host_150")
+        #expect(setup.purchases.bought.count == 1)
+        // Confirmed on a later pass: buying is open again and the message goes.
+        setup.purchases.unfinishedIDs = [("1000", me)]
+        setup.clock.set(later.addingTimeInterval(HostStoreModel.retryInterval + 1))
+        setup.service.reportResult = .success(activePlan)
+        await setup.model.refresh()
+        #expect(setup.model.canBuy && setup.model.notice == nil)
+    }
+
+    @Test func anExtraEventBeforeItsPlanIsReportedAgainOnceThereIsOne() async {
+        let setup = await Setup()
+        setup.service.reportResult = .failure(MomentsAPIError.planRequired)
+        setup.purchases.purchaseResult = .success(.purchased(setup.purchases.make("5000", product: HostCatalog.extraEventID)))
+        await setup.model.buy(HostCatalog.extraEventID)
+        // The host can still subscribe: that is what it is waiting for.
+        #expect(setup.model.notice == .planRequired && setup.model.canBuy)
+        setup.purchases.unfinishedIDs = [("5000", me)]
+        setup.clock.set(later.addingTimeInterval(HostStoreModel.retryInterval + 1))
+        setup.service.reportResult = .success(activePlan)
+        await setup.model.refresh()
+        #expect(setup.purchases.finished == ["5000"])
+    }
+
+    @Test func twoRefreshesAtOnceReportATransactionOnce() async {
+        let setup = await Setup()
+        setup.purchases.unfinishedIDs = [("1000", me)]
+        async let first: Void = setup.model.refresh()
+        async let second: Void = setup.model.refresh()
+        _ = await (first, second)
+        #expect(setup.service.reports == ["hs_apple|1000"])
+    }
+
+    @Test func aPaidPurchaseNeverReadsAsAFailure() async {
+        let setup = await Setup()
+        setup.service.reportResult = .failure(MomentsAPIError.hostAuthRequired)
+        setup.purchases.purchaseResult = .success(.purchased(setup.purchases.make("1000")))
+        await setup.model.buy("moments.host_150")
+        #expect(setup.model.notice == .signInAgain && setup.purchases.finished.isEmpty)
+    }
+
+    @Test func anotherHostSigningInStartsClean() async {
+        let setup = await Setup()
+        setup.service.reportResult = .failure(MomentsAPIError.storeUnavailable)
+        setup.purchases.purchaseResult = .success(.purchased(setup.purchases.make("1000")))
+        await setup.model.buy("moments.host_150")
+        #expect(setup.model.hasUnconfirmedPurchase)
+        setup.service.signInResult = .success(appleSession("hs_other", someoneElse))
+        _ = await setup.account.signInWithApple(authorizationCode: "c2", nonce: "n2")
+        await setup.model.refresh()
+        #expect(setup.model.notice == nil && setup.model.canBuy)
     }
 
     @Test func aPurchaseMadeForAnotherAccountIsNeitherReportedNorFinished() async {
@@ -185,8 +249,8 @@ final class FakePurchases: PurchaseProvider, @unchecked Sendable {
         setup.model.start()
         setup.model.start()
         setup.purchases.send(setup.purchases.make("2000"))
-        while setup.purchases.finished.isEmpty { await Task.yield() }
-        #expect(setup.service.reports == ["hs_apple|2000"] && setup.plans == [activePlan])
+        while setup.plans.isEmpty { await Task.yield() }
+        #expect(setup.service.reports == ["hs_apple|2000"] && setup.purchases.finished == ["2000"])
     }
 
     @Test func restoreSyncsAndReportsTheCurrentSubscriptions() async {
@@ -207,14 +271,6 @@ final class FakePurchases: PurchaseProvider, @unchecked Sendable {
         setup.purchases.syncError = URLError(.userCancelledAuthentication)
         await setup.model.restore()
         #expect(setup.model.notice == .notYours && setup.service.reports.isEmpty)
-    }
-
-    @Test func aDeadSessionWhileReportingSignsOutAndKeepsThePurchase() async {
-        let setup = await Setup()
-        setup.service.reportResult = .failure(MomentsAPIError.hostAuthRequired)
-        setup.purchases.purchaseResult = .success(.purchased(setup.purchases.make("1000")))
-        await setup.model.buy("moments.host_150")
-        #expect(setup.account.state == .signedOut && setup.purchases.finished.isEmpty)
     }
 
     @Test func loadsEveryProductOnce() async {
@@ -266,6 +322,15 @@ final class FakePurchases: PurchaseProvider, @unchecked Sendable {
         service.signInResult = .failure(MomentsAPIError.invalidCredentials)
         #expect(await account.deleteAccount(authorizationCode: "c0de3", nonce: "n3") == .failed(.appleRejected))
         #expect(service.deletedWith == ["hs_fresh"])
+    }
+
+    @Test func aLostAnswerAfterTheServerDeletedStillSignsOut() async {
+        let (service, account, _) = await signedIn()
+        service.signInResult = .success(appleSession("hs_fresh"))
+        service.deleteAccountError = MomentsAPIError.transport(.networkConnectionLost)
+        service.sessionExpiryError = MomentsAPIError.hostAuthRequired
+        #expect(await account.deleteAccount(authorizationCode: "c0de2", nonce: "n2") == .deleted)
+        #expect(account.state == .signedOut)
     }
 
     @Test func theOperatorAndASignedOutPhoneAreIgnored() async {

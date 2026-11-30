@@ -90,7 +90,7 @@ struct HostSignInView: View {
             }
             // White on the charcoal page, as Apple's guidelines ask on dark backgrounds.
             .signInWithAppleButtonStyle(.white)
-            .frame(height: 50)
+            .frame(minHeight: 50)
             .clipShape(RoundedRectangle(cornerRadius: Radius.control))
             .disabled(account.isSigningIn)
             .opacity(account.isSigningIn ? 0.5 : 1)

@@ -89,6 +89,13 @@ struct HostEventsView: View {
             header
             if let plan = model.plan { HostPlanCard(plan: plan) }
             planActions
+            if store.canPurchase, let storeNotice = store.notice {
+                // Here, not in the offer: Restore in the menu answers too.
+                Text(HostStoreNotice.message(for: storeNotice))
+                    .font(MomentsFont.caption())
+                    .foregroundStyle(MomentsColor.accent)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             content
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -102,7 +109,7 @@ struct HostEventsView: View {
     /// event when the included ones are used. Nothing for the operator.
     @ViewBuilder private var planActions: some View {
         if store.canPurchase {
-            switch HostPlanAction(plan: model.plan, hasLoaded: model.phase == .loaded || !model.events.isEmpty) {
+            switch HostPlanAction(plan: model.plan, hasLoaded: model.hasLoadedPlan) {
             case .none:
                 EmptyView()
             case let .subscribe(preferredGuests):
@@ -161,7 +168,7 @@ struct HostEventsView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.top, Spacing.xl)
             case .loaded:
-                if store.canPurchase, model.plan == nil {
+                if store.canPurchase, model.hasLoadedPlan, model.plan == nil {
                     notice(String(localized: "No events yet. Choose a plan to create your first one."))
                 } else {
                     notice(String(localized: "No events yet. Tap + to create your first one."))

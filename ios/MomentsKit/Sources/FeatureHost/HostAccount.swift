@@ -130,7 +130,7 @@ public final class HostAccount {
         failure: (any Error) -> SignInFailure,
         request: @Sendable () async throws -> HostSession
     ) async -> SignInOutcome {
-        guard !isSigningIn else { return .ignored }
+        guard !isSigningIn, !isDeleting else { return .ignored }
         isSigningIn = true
         defer { isSigningIn = false }
         let startedGeneration = generation
@@ -209,6 +209,13 @@ public final class HostAccount {
         do {
             try await service.deleteAccount(token: fresh.token)
         } catch {
+            // The answer may have been lost after the server deleted: a
+            // session that no longer exists means the account is gone.
+            if await isGone(fresh.token) {
+                generation += 1
+                forget()
+                return .deleted
+            }
             await revoke(fresh.token)
             if error is CancellationError { return .ignored }
             return .failed(Self.failure(for: error))
@@ -234,6 +241,17 @@ public final class HostAccount {
     public func sessionEnded(token: String) {
         guard session?.token == token else { return }
         forget()
+    }
+
+    private func isGone(_ token: String) async -> Bool {
+        do {
+            _ = try await service.hostSessionExpiry(token: token)
+            return false
+        } catch MomentsAPIError.hostAuthRequired {
+            return true
+        } catch {
+            return false
+        }
     }
 
     private func revoke(_ token: String) async {

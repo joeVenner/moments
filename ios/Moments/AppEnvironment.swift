@@ -145,7 +145,7 @@ struct AppEnvironment {
         let hostEvents = HostEventsModel(service: client, account: hostAccount)
         let hostStore = HostStoreModel(provider: StoreKitPurchases(), service: client, account: hostAccount)
         // A confirmed purchase changes the plan and what can be created.
-        hostStore.onPlanChanged = { _ in Task { await hostEvents.load() } }
+        hostStore.onPlanChanged = { plan in Task { await hostEvents.planChanged(plan) } }
         // From launch: renewals and approvals arrive whenever the app runs.
         hostStore.start()
         return AppEnvironment(
