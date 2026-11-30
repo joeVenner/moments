@@ -251,11 +251,6 @@ private let invite = String(repeating: "ab12", count: 16)
         #expect(HostSignInView.appleStep(.success("c0de")) == .send(code: "c0de"))
     }
 
-    @Test func appleFailuresShowUnderTheAppleButton() {
-        #expect(HostSignInView.isAppleFailure(.appleRejected) && HostSignInView.isAppleFailure(.appleUnavailable))
-        #expect(!HostSignInView.isAppleFailure(.invalidCredentials) && !HostSignInView.isAppleFailure(.offline))
-    }
-
     @Test func aSignInErrorStaysWhenTheFormEmptiesThePassword() {
         #expect(!HostSignInView.passwordEditClearsFailure(""))
         #expect(HostSignInView.passwordEditClearsFailure("a"))

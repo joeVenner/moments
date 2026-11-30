@@ -36,6 +36,8 @@ struct HostSignInView: View {
     @State private var username = ""
     @State private var password = ""
     @State private var failure: HostAccount.SignInFailure?
+    /// Whether `failure` came from the Apple button (its message sits under it).
+    @State private var isAppleFailure = false
     @State private var isShowingAdminLogin = false
     /// The nonce of the Apple request in flight.
     @State private var appleNonce: AppleSignInNonce?
@@ -53,7 +55,11 @@ struct HostSignInView: View {
         .onChange(of: password) { _, new in
             if Self.passwordEditClearsFailure(new) { failure = nil }
         }
-        .onChange(of: isShowingAdminLogin) { if isShowingAdminLogin { focus = .username } }
+        .onChange(of: isShowingAdminLogin) {
+            guard isShowingAdminLogin else { return }
+            // After this update: the field doesn't exist until then.
+            Task { @MainActor in focus = .username }
+        }
         // Never leave a typed password behind.
         .onDisappear { password = "" }
         // A sign-in can't be walked away from half-way.
@@ -88,7 +94,7 @@ struct HostSignInView: View {
             .clipShape(RoundedRectangle(cornerRadius: Radius.control))
             .disabled(account.isSigningIn)
             .opacity(account.isSigningIn ? 0.5 : 1)
-            if let failure, !isShowingAdminLogin || Self.isAppleFailure(failure) {
+            if let failure, isAppleFailure {
                 failureText(failure)
             }
             if isShowingAdminLogin {
@@ -125,7 +131,7 @@ struct HostSignInView: View {
                 .focused($focus, equals: .password)
                 .onSubmit(signIn)
                 .momentsField()
-            if let failure, !Self.isAppleFailure(failure) {
+            if let failure, !isAppleFailure {
                 failureText(failure)
             }
             Button(action: signIn) {
@@ -170,6 +176,7 @@ struct HostSignInView: View {
     }
 
     private func show(_ reason: HostAccount.SignInFailure) {
+        isAppleFailure = true
         failure = reason
         AccessibilityNotification.Announcement(Self.message(for: reason)).post()
     }
@@ -197,10 +204,6 @@ struct HostSignInView: View {
         return String(data: data, encoding: .utf8)
     }
 
-    /// Shown under the Apple button rather than under the password.
-    static func isAppleFailure(_ failure: HostAccount.SignInFailure) -> Bool {
-        failure == .appleRejected || failure == .appleUnavailable
-    }
 
     private var canSubmit: Bool {
         !account.isSigningIn && !username.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !password.isEmpty
@@ -215,6 +218,7 @@ struct HostSignInView: View {
                 onSignedIn()
             case let .failed(reason):
                 password = ""
+                isAppleFailure = false
                 failure = reason
                 focus = .password
                 AccessibilityNotification.Announcement(Self.message(for: reason)).post()
