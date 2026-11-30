@@ -23,6 +23,11 @@ public final class HostEventsModel {
     /// Fetched alongside the events and applied with them; a failure keeps
     /// the last one and never fails the list.
     public private(set) var plan: HostPlan?
+    /// The server has answered about the plan for this session: only then
+    /// does a nil `plan` mean "none" (and not "couldn't ask").
+    public private(set) var hasLoadedPlan = false
+    /// A load was asked for while one was running: run once more after it.
+    @ObservationIgnored private var needsReload = false
 
     @ObservationIgnored private let service: any HostService
     @ObservationIgnored private let account: HostAccount
@@ -32,8 +37,25 @@ public final class HostEventsModel {
         self.account = account
     }
 
+    /// The plan as the server just answered a purchase; the list reloads too.
+    public func planChanged(_ plan: HostPlan?) async {
+        guard account.currentToken() != nil else { return }
+        self.plan = plan
+        hasLoadedPlan = true
+        await load()
+    }
+
     public func load() async {
-        guard phase != .loading else { return }
+        // Never dropped: the caller may know something the running load doesn't (a purchase).
+        guard phase != .loading else { return needsReload = true }
+        await loadOnce()
+        while needsReload {
+            needsReload = false
+            await loadOnce()
+        }
+    }
+
+    private func loadOnce() async {
         account.refresh()
         guard account.currentToken() != nil else { return clear() }
         phase = .loading
@@ -63,10 +85,14 @@ public final class HostEventsModel {
     private func apply(_ outcome: HostCallOutcome<(token: String, plan: HostPlan?)>) {
         switch outcome {
         case let .success(answer):
-            plan = answer.token == account.currentToken() ? answer.plan : nil
+            let isCurrent = answer.token == account.currentToken()
+            plan = isCurrent ? answer.plan : nil
+            hasLoadedPlan = isCurrent
         // The list's answer speaks for the session: a plan that saw an older
         // one signed out (the host signed in again meanwhile) only drops itself.
-        case .signedOut: plan = nil
+        case .signedOut:
+            plan = nil
+            hasLoadedPlan = false
         case .notFound, .cancelled, .failure: break
         }
     }
@@ -78,6 +104,8 @@ public final class HostEventsModel {
         events = []
         isTruncated = false
         plan = nil
+        hasLoadedPlan = false
+        needsReload = false
         phase = .idle
     }
 }

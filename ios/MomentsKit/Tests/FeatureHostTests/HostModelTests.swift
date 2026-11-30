@@ -139,7 +139,52 @@ final class FakeHostService: HostService, @unchecked Sendable {
         try Task.checkCancellation()
         return try result.get()
     }
-    func hostSessionExpiry(token: String) async throws -> Date { Date.distantFuture }
+    private var _sessionExpiryError: Error?
+    var sessionExpiryError: Error? {
+        get { lock.withLock { _sessionExpiryError } }
+        set { lock.withLock { _sessionExpiryError = newValue } }
+    }
+    func hostSessionExpiry(token: String) async throws -> Date {
+        if let error = sessionExpiryError { throw error }
+        return Date.distantFuture
+    }
+
+    private var _purchaseTokenResult: Result<UUID?, Error> = .success(nil)
+    var purchaseTokenResult: Result<UUID?, Error> {
+        get { lock.withLock { _purchaseTokenResult } }
+        set { lock.withLock { _purchaseTokenResult = newValue } }
+    }
+    private var _purchaseTokenCalls = 0
+    var purchaseTokenCalls: Int { lock.withLock { _purchaseTokenCalls } }
+    func purchaseToken(token: String) async throws -> UUID? {
+        lock.withLock { _purchaseTokenCalls += 1 }
+        return try purchaseTokenResult.get()
+    }
+
+    private var _reportResult: Result<HostPlan?, Error> = .success(nil)
+    var reportResult: Result<HostPlan?, Error> {
+        get { lock.withLock { _reportResult } }
+        set { lock.withLock { _reportResult = newValue } }
+    }
+    private var _reports: [String] = []
+    /// "token|transaction" per report.
+    var reports: [String] { lock.withLock { _reports } }
+    func reportPurchase(token: String, transactionID: String) async throws -> HostPlan? {
+        lock.withLock { _reports.append("\(token)|\(transactionID)") }
+        return try reportResult.get()
+    }
+
+    private var _deleteAccountError: Error?
+    var deleteAccountError: Error? {
+        get { lock.withLock { _deleteAccountError } }
+        set { lock.withLock { _deleteAccountError = newValue } }
+    }
+    private var _deletedWith: [String] = []
+    var deletedWith: [String] { lock.withLock { _deletedWith } }
+    func deleteAccount(token: String) async throws {
+        let error = lock.withLock { _deletedWith.append(token); return _deleteAccountError }
+        if let error { throw error }
+    }
     func signOut(token: String) async throws {
         let error = lock.withLock { _signOutTokens.append(token); return _signOutError }
         if let error { throw error }
@@ -622,6 +667,33 @@ private func plan(
         let model = HostEventsModel(service: service, account: account(service, store: FlakyHostStore(live)))
         await model.load()
         #expect(model.phase == .loaded && model.plan == plan(.active))
+    }
+
+    @Test func aPlanThatCouldNotBeAskedIsNotNoPlan() async {
+        let service = FakeHostService()
+        service.planResult = .failure(MomentsAPIError.server(status: 503, code: nil))
+        let model = HostEventsModel(service: service, account: account(service, store: FlakyHostStore(live)))
+        await model.load()
+        #expect(model.phase == .loaded && model.plan == nil && !model.hasLoadedPlan)
+        service.planResult = .success(nil)
+        await model.load()
+        #expect(model.hasLoadedPlan)
+    }
+
+    @Test func aLoadAskedForDuringALoadRunsAfterIt() async {
+        let gate = Gate()
+        let service = FakeHostService(holding: gate, holdsSignIn: false)
+        let model = HostEventsModel(service: service, account: account(service, store: FlakyHostStore(live)))
+        let loading = Task { await model.load() }
+        while service.planTokens.isEmpty { await Task.yield() }
+        // A purchase was just confirmed: its plan shows at once and the list reloads.
+        service.planResult = .success(plan(.active))
+        let changed = Task { await model.planChanged(plan(.active)) }
+        await Task.yield()
+        await gate.open()
+        await loading.value
+        await changed.value
+        #expect(model.plan == plan(.active) && model.hasLoadedPlan && service.planTokens.count == 2)
     }
 
     @Test func asksForThePlanWithoutWaitingForTheEvents() async {

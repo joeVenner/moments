@@ -53,6 +53,16 @@
         }
       }
     },
+    "%@ / month" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ / mois"
+          }
+        }
+      }
+    },
     "%@'s moments are hidden for now, but this phone couldn't save it." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -815,6 +825,26 @@
         }
       }
     },
+    "Add an event" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un événement"
+          }
+        }
+      }
+    },
+    "Add an event · %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un événement · %@"
+          }
+        }
+      }
+    },
     "Add more" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -895,6 +925,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Autorisez l'accès à l'appareil photo dans Réglages pour scanner les QR codes, ou collez plutôt le lien de l'événement."
+          }
+        }
+      }
+    },
+    "An extra event needs an active plan first." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un événement supplémentaire nécessite d'abord une offre active."
           }
         }
       }
@@ -991,6 +1031,16 @@
         }
       }
     },
+    "Billed monthly to your Apple account. Renews automatically until you cancel in Settings, at least 24 hours before the period ends." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facturé chaque mois sur votre compte Apple. Se renouvelle automatiquement jusqu'à résiliation dans Réglages, au moins 24 heures avant la fin de la période."
+          }
+        }
+      }
+    },
     "Birthday" : {
       "localizations" : {
         "fr" : {
@@ -1018,6 +1068,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Anniversaires et dîners"
+          }
+        }
+      }
+    },
+    "Buying" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Achat en cours"
           }
         }
       }
@@ -1146,6 +1206,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choisir des photos et vidéos"
+          }
+        }
+      }
+    },
+    "Choose your plan" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez votre offre"
           }
         }
       }
@@ -1467,6 +1537,16 @@
         }
       }
     },
+    "Delete account" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer le compte"
+          }
+        }
+      }
+    },
     "Delete the event" : {
       "localizations" : {
         "fr" : {
@@ -1487,6 +1567,16 @@
         }
       }
     },
+    "Delete your account?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer votre compte ?"
+          }
+        }
+      }
+    },
     "Deleted on %@" : {
       "localizations" : {
         "fr" : {
@@ -1497,12 +1587,42 @@
         }
       }
     },
+    "Deletes your account" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprime votre compte"
+          }
+        }
+      }
+    },
+    "Deleting doesn't cancel your subscription. Only you can, with Apple. Cancel it first, or you'll keep being charged." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La suppression ne résilie pas votre abonnement. Vous seul pouvez le faire, auprès d'Apple. Résiliez-le d'abord, sinon vous continuerez d'être facturé."
+          }
+        }
+      }
+    },
     "Deleting removes it for everyone, files included. This can't be undone." : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Supprimer l'efface pour tout le monde, fichiers compris. C'est définitif."
+          }
+        }
+      }
+    },
+    "Deleting your account" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suppression de votre compte"
           }
         }
       }
@@ -2356,6 +2476,16 @@
         }
       }
     },
+    "Keep my account" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Garder mon compte"
+          }
+        }
+      }
+    },
     "Large videos on Wi-Fi only" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2502,6 +2632,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pour toutes les fêtes"
+          }
+        }
+      }
+    },
+    "Manage subscription" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gérer l'abonnement"
           }
         }
       }
@@ -2739,6 +2879,16 @@
         }
       }
     },
+    "No events yet. Choose a plan to create your first one." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun événement pour l'instant. Choisissez une offre pour créer le premier."
+          }
+        }
+      }
+    },
     "No events yet. Scan an event's QR code or open its link, and it shows up here." : {
       "localizations" : {
         "fr" : {
@@ -2820,6 +2970,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun souvenir pour l'instant."
+          }
+        }
+      }
+    },
+    "No purchases to restore for this account." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun achat à restaurer pour ce compte."
           }
         }
       }
@@ -3139,6 +3299,16 @@
         }
       }
     },
+    "Payment received. We're confirming it with Apple; your plan will appear shortly. You won't be charged again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paiement reçu. Nous le confirmons auprès d'Apple ; votre offre apparaîtra sous peu. Vous ne serez pas facturé une seconde fois."
+          }
+        }
+      }
+    },
     "Photo" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3236,6 +3406,16 @@
         }
       }
     },
+    "Pick the size of your event. You can change or cancel any time." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez la taille de votre événement. Vous pouvez changer ou résilier à tout moment."
+          }
+        }
+      }
+    },
     "Picks a different face" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3323,6 +3503,16 @@
         }
       }
     },
+    "Prices couldn't be loaded. Try again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de charger les prix. Réessayer."
+          }
+        }
+      }
+    },
     "Print flyer" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3351,6 +3541,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Confidentialité"
+          }
+        }
+      }
+    },
+    "Privacy policy" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Politique de confidentialité"
           }
         }
       }
@@ -3577,6 +3777,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Signalé par ^[%lld invité](inflect: true)"
+          }
+        }
+      }
+    },
+    "Restore purchases" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurer les achats"
+          }
+        }
+      }
+    },
+    "Restoring…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restauration…"
           }
         }
       }
@@ -4220,6 +4440,36 @@
         }
       }
     },
+    "Subscribe" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S'abonner"
+          }
+        }
+      }
+    },
+    "Subscribing" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abonnement en cours"
+          }
+        }
+      }
+    },
+    "Terms of use" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conditions d'utilisation"
+          }
+        }
+      }
+    },
     "TEST" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4290,6 +4540,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce QR code n'est pas un événement Moments."
+          }
+        }
+      }
+    },
+    "That's a different Apple account. Nothing was deleted. Use the one you host with." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C'est un autre compte Apple. Rien n'a été supprimé. Utilisez celui avec lequel vous organisez."
           }
         }
       }
@@ -4656,6 +4916,16 @@
         }
       }
     },
+    "This Apple account's subscription belongs to another Moments account. Sign in with that account, or cancel it in Settings first." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'abonnement de ce compte Apple appartient à un autre compte Moments. Connectez-vous avec ce compte, ou résiliez-le d'abord dans Réglages."
+          }
+        }
+      }
+    },
     "This event couldn't be loaded. Pull down to try again." : {
       "localizations" : {
         "fr" : {
@@ -4867,6 +5137,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "vers %@"
+          }
+        }
+      }
+    },
+    "To confirm it's you, sign in with Apple once more. Your account is deleted right after." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour confirmer que c'est bien vous, connectez-vous avec Apple une nouvelle fois. Votre compte est supprimé aussitôt après."
           }
         }
       }
@@ -5178,6 +5458,16 @@
         }
       }
     },
+    "Update Moments, then try again. Nothing was deleted." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mettez Moments à jour, puis réessayez. Rien n'a été supprimé."
+          }
+        }
+      }
+    },
     "Update required" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5410,6 +5700,16 @@
         }
       }
     },
+    "Waiting for approval. Your plan starts as soon as the purchase is approved." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En attente d'approbation. Votre offre démarre dès que l'achat est approuvé."
+          }
+        }
+      }
+    },
     "Waiting for Wi-Fi" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -5608,6 +5908,16 @@
         }
       }
     },
+    "You're offline. Nothing was deleted. Try again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous êtes hors ligne. Rien n'a été supprimé. Réessayez."
+          }
+        }
+      }
+    },
     "You're offline. Pull down to try again." : {
       "localizations" : {
         "fr" : {
@@ -5624,6 +5934,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vous êtes hors ligne. Réessayez une fois connecté."
+          }
+        }
+      }
+    },
+    "You're offline. Your purchase is safe; we'll confirm it when you're back online." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous êtes hors ligne. Votre achat est en sécurité ; nous le confirmerons dès votre retour en ligne."
           }
         }
       }
@@ -5649,12 +5969,32 @@
         }
       }
     },
+    "Your account couldn't be deleted. Nothing was removed. Try again in a minute." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre compte n'a pas pu être supprimé. Rien n'a été retiré. Réessayez dans une minute."
+          }
+        }
+      }
+    },
     "Your events" : {
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vos événements"
+          }
+        }
+      }
+    },
+    "Your events and every photo and video in them are deleted for good. Guests lose access right away. This can't be undone." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos événements ainsi que toutes leurs photos et vidéos sont supprimés définitivement. Les invités perdent l'accès immédiatement. Cette action est irréversible."
           }
         }
       }
@@ -5774,6 +6114,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dézoomer"
+          }
+        }
+      }
+    },
+    "Sign in again to finish your purchase. You won't be charged again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnectez-vous pour finaliser votre achat. Vous ne serez pas facturé une seconde fois."
+          }
+        }
+      }
+    },
+    "The purchase didn't go through. If you were charged, tap Restore purchases." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'achat n'a pas abouti. Si vous avez été débité, touchez Restaurer les achats."
+          }
+        }
+      }
+    },
+    "Monthly hosting plan" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offre d'hébergement mensuelle"
           }
         }
       }

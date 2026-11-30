@@ -45,6 +45,21 @@ public final class HostAccount {
 
     public private(set) var state: State = .signedOut
     public private(set) var isSigningIn = false
+    /// The id that goes on this host's App Store purchases. Nil when signed
+    /// out, for the operator (who can't buy), and until `loadPurchaseToken()`
+    /// has answered after a relaunch. Purchase screens show only when set.
+    public private(set) var purchaseToken: UUID?
+    public private(set) var isDeleting = false
+
+    /// How deleting the account ended.
+    public enum DeleteOutcome: Equatable, Sendable {
+        /// Gone; this phone is signed out.
+        case deleted
+        /// The Apple account just used isn't this host's: nothing was deleted.
+        case differentAccount
+        case failed(SignInFailure)
+        case ignored
+    }
 
     @ObservationIgnored private let service: any HostService
     @ObservationIgnored private let store: any HostSessionStore
@@ -55,6 +70,8 @@ public final class HostAccount {
     @ObservationIgnored private var generation = 0
     /// A keychain removal failed; retried by `refresh()` and the next sign-in.
     @ObservationIgnored private var hasPendingRemoval = false
+    /// The session `purchaseToken` was read for (nil: not read yet).
+    @ObservationIgnored private var purchaseTokenSession: String?
     @ObservationIgnored private let logger = Logger(subsystem: "moments", category: "host-account")
 
     public init(service: any HostService, store: any HostSessionStore, now: @escaping @Sendable () -> Date = { Date() }) {
@@ -113,7 +130,7 @@ public final class HostAccount {
         failure: (any Error) -> SignInFailure,
         request: @Sendable () async throws -> HostSession
     ) async -> SignInOutcome {
-        guard !isSigningIn else { return .ignored }
+        guard !isSigningIn, !isDeleting else { return .ignored }
         isSigningIn = true
         defer { isSigningIn = false }
         let startedGeneration = generation
@@ -142,12 +159,71 @@ public final class HostAccount {
             removeStored()
         }
         session = stored
+        purchaseToken = new.purchaseToken
+        purchaseTokenSession = new.token
         state = .signedIn(expiresAt: new.expiresAt)
         if let replaced, replaced != new.token {
             // Off the sign-in path: a slow network mustn't hold up the form.
             Task { await self.revoke(replaced) }
         }
         return .signedIn
+    }
+
+    /// Reads the purchase token for a session restored from the keychain
+    /// (it is only kept in memory). Once per session; a failure is tried
+    /// again on the next call.
+    public func loadPurchaseToken() async {
+        guard let token = currentToken(), purchaseTokenSession != token else { return }
+        do {
+            let answer = try await service.purchaseToken(token: token)
+            guard session?.token == token else { return }
+            purchaseToken = answer
+            purchaseTokenSession = token
+        } catch MomentsAPIError.hostAuthRequired {
+            sessionEnded(token: token)
+        } catch {
+            logger.notice("purchase token not loaded: \(String(describing: type(of: error)), privacy: .public)")
+        }
+    }
+
+    /// Deletes the account for good, after a fresh Sign in with Apple (the
+    /// server refuses an older session). The new sign-in must be the same
+    /// account: with another Apple ID it would delete that one instead.
+    public func deleteAccount(authorizationCode: String, nonce: String) async -> DeleteOutcome {
+        guard !isDeleting, !isSigningIn, session != nil, let expected = purchaseToken else { return .ignored }
+        guard !authorizationCode.isEmpty, !nonce.isEmpty else { return .failed(.appleRejected) }
+        isDeleting = true
+        defer { isDeleting = false }
+        let fresh: HostSession
+        do {
+            fresh = try await service.signInWithApple(authorizationCode: authorizationCode, nonce: nonce)
+        } catch is CancellationError {
+            return .ignored
+        } catch {
+            return .failed(Self.appleFailure(for: error))
+        }
+        guard fresh.purchaseToken == expected else {
+            await revoke(fresh.token)
+            return .differentAccount
+        }
+        do {
+            try await service.deleteAccount(token: fresh.token)
+        } catch {
+            // The answer may have been lost after the server deleted: a
+            // session that no longer exists means the account is gone.
+            if await isGone(fresh.token) {
+                generation += 1
+                forget()
+                return .deleted
+            }
+            await revoke(fresh.token)
+            if error is CancellationError { return .ignored }
+            return .failed(Self.failure(for: error))
+        }
+        // Every session died with the account: nothing to tell the server.
+        generation += 1
+        forget()
+        return .deleted
     }
 
     /// Signs out here at once; the server is told best-effort (the token
@@ -167,6 +243,17 @@ public final class HostAccount {
         forget()
     }
 
+    private func isGone(_ token: String) async -> Bool {
+        do {
+            _ = try await service.hostSessionExpiry(token: token)
+            return false
+        } catch MomentsAPIError.hostAuthRequired {
+            return true
+        } catch {
+            return false
+        }
+    }
+
     private func revoke(_ token: String) async {
         do {
             try await service.signOut(token: token)
@@ -177,6 +264,8 @@ public final class HostAccount {
 
     private func forget() {
         session = nil
+        purchaseToken = nil
+        purchaseTokenSession = nil
         state = .signedOut
         removeStored()
     }

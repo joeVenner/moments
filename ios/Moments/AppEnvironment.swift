@@ -20,6 +20,8 @@ struct AppEnvironment {
     let hostEvents: HostEventsModel
     /// "Download everything": files from the API origin into Photos.
     let hostDownloads: HostDownloads
+    /// Hosting plans: App Store purchases, each confirmed by the server.
+    let hostStore: HostStoreModel
 
     static let productionBaseURL = URL(string: "https://moments-hq.com")!
 
@@ -140,10 +142,16 @@ struct AppEnvironment {
             service: client, store: credentials, mediaFetcher: makeMediaFetcher(), uploads: uploads, leaver: client
         )
         let hostAccount = HostAccount(service: client, store: hostSessions)
+        let hostEvents = HostEventsModel(service: client, account: hostAccount)
+        let hostStore = HostStoreModel(provider: StoreKitPurchases(), service: client, account: hostAccount)
+        // A confirmed purchase changes the plan and what can be created.
+        hostStore.onPlanChanged = { plan in Task { await hostEvents.planChanged(plan) } }
+        // From launch: renewals and approvals arrive whenever the app runs.
+        hostStore.start()
         return AppEnvironment(
             service: client, credentials: credentials, guest: guest, hostService: client,
-            hostAccount: hostAccount, hostEvents: HostEventsModel(service: client, account: hostAccount),
-            hostDownloads: makeHostDownloads()
+            hostAccount: hostAccount, hostEvents: hostEvents,
+            hostDownloads: makeHostDownloads(), hostStore: hostStore
         )
     }
 

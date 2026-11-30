@@ -51,7 +51,7 @@ struct RootView: View {
                 AppShell(navigation: navigation, myEvents: myEvents, host: HomeView.Host(
                     account: environment.hostAccount, events: environment.hostEvents,
                     service: environment.hostService, mediaFetcher: environment.guest.mediaFetcher,
-                    downloads: environment.hostDownloads
+                    downloads: environment.hostDownloads, store: environment.hostStore
                 ), notice: notice, opening: $welcomeChoice, tabs: $tabs)
             }
         }

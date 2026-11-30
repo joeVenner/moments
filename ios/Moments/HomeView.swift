@@ -26,6 +26,8 @@ struct HomeView: View {
         let mediaFetcher: MediaFetcher
         /// "Download everything" to Photos.
         let downloads: HostDownloads
+        /// Buying and restoring hosting plans.
+        let store: HostStoreModel
     }
 
     @FocusState private var isLinkFocused: Bool

@@ -125,7 +125,7 @@ describe("GET and DELETE /api/v1/admin/session", () => {
     const token = await signedInToken();
     const live = await withToken(token);
     expect(live.status).toBe(200);
-    expect(HostSessionSchema.strict().parse(await live.json()).subject).toBe("operator");
+    expect(HostSessionSchema.strict().parse(await live.json())).toMatchObject({ subject: "operator", purchase_token: null });
 
     expect((await withToken(token, "DELETE")).status).toBe(204);
     const after = await withToken(token);

@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- iOS: hosts signed in with Apple can subscribe to a hosting plan in the Hosting tab (four sizes, App Store prices), buy an extra event, restore purchases, manage the subscription and delete their account. Every purchase is confirmed by the server before it counts. English and French.
+- Server: the host session answers carry `purchase_token`, the id the app puts on App Store purchases (null for the operator).
 - Server: a host can delete their account (`DELETE /api/v1/admin/account`). Sessions stop working, the Apple sign-in is revoked, the plan ends, and the host's events disappear for guests at once and are purged within hours.
 - Server: hourly upkeep of hosting plans. A cancelled plan lapses at the end of its period, a finished download window ends the plan and hands its events to the purge job, a plan Apple went quiet about is checked with Apple again, and handled App Store notifications are dropped after 90 days.
 - Server: hosting plans follow App Store purchases. The app reports a purchase (`POST /api/v1/admin/purchases`), Apple reports changes (`POST /api/v1/appstore/notifications`), and either way the server asks Apple for the real state before changing a plan: new plan, renewal, upgrade, downgrade, failed payment, expiry, refund, Extra event. Off (503) until the In-App Purchase key is set as a secret.
