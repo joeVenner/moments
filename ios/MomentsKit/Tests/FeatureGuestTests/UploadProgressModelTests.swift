@@ -273,6 +273,20 @@ private final class Watches: @unchecked Sendable {
     }
 }
 
+@Suite struct FinishedBatchTests {
+    @Test func uploadsAlreadyDoneWhenTheEventOpensFinishNothing() {
+        #expect(!UploadProgressModel.finishesBatch(doneBefore: nil, done: 4, active: 0))
+    }
+
+    @Test func aBatchFinishesWhenItsLastItemIsShared() {
+        #expect(!UploadProgressModel.finishesBatch(doneBefore: 0, done: 1, active: 2))
+        #expect(UploadProgressModel.finishesBatch(doneBefore: 2, done: 3, active: 0))
+        // Nothing new shared: clearing the list or a failure ends nothing.
+        #expect(!UploadProgressModel.finishesBatch(doneBefore: 3, done: 3, active: 0))
+        #expect(!UploadProgressModel.finishesBatch(doneBefore: 3, done: 0, active: 0))
+    }
+}
+
 @Suite struct SimulatedUploadProgressTests {
     @Test func aSimulatedUploadShowsItsProgress() {
         let upload = item()

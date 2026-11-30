@@ -52,6 +52,10 @@ actor DemoUploads: UploadSubmitting, UploadProgressSource {
     func updates() async -> AsyncStream<[QueuedUpload]> {
         let id = UUID()
         let (stream, continuation) = AsyncStream.makeStream(of: [QueuedUpload].self, bufferingPolicy: .bufferingNewest(1))
+        guard !hasEnded else {
+            continuation.finish()
+            return stream
+        }
         listeners[id] = continuation
         continuation.onTermination = { [weak self] _ in Task { await self?.removeListener(id) } }
         continuation.yield(shown)

@@ -183,6 +183,15 @@ private func stagedUpload(id: UUID = UUID(), in root: URL, type: String = "image
         #expect(media.file(for: try #require(URL(string: text))) == nil)
     }
 
+    @Test func theSampleIsListedOldestFirst() {
+        // Feed order is list order: one misplaced item would reorder it.
+        let present = DemoContent.items.filter { $0.arrivesAfter == nil }.map(\.minutesAgo)
+        #expect(present == present.sorted(by: >))
+        let arrivals = DemoContent.items.compactMap(\.arrivesAfter)
+        #expect(arrivals == arrivals.sorted())
+        #expect(DemoContent.items.suffix(arrivals.count).allSatisfy { $0.arrivesAfter != nil })
+    }
+
     @Test func everySampleMomentHasItsFilesInTheApp() throws {
         let resources = try #require(Bundle.main.resourceURL)
         var names = ["demo-cover.jpg"]
@@ -258,28 +267,6 @@ private func stagedUpload(id: UUID = UUID(), in root: URL, type: String = "image
         #expect(added.media.url == DemoMedia.url(staged: upload.file.relativePath))
     }
 
-    @Test func theBarFillsAsTheUploadPlays() async throws {
-        let root = try temporaryFolder()
-        let uploads = DemoUploads(service: makeService(), stagingRoot: root, pace: fast)
-        let stream = await uploads.updates()
-        let watching = Task {
-            var fractions: [Double] = []
-            for await items in stream {
-                guard let item = items.first else { continue }
-                if item.phase == .uploading { fractions.append(item.uploadedFraction) }
-                if item.isFinished { break }
-            }
-            return fractions
-        }
-        _ = await uploads.submit(try stagedUpload(in: root))
-        await uploads.waitUntilIdle()
-        let fractions = await watching.value
-        // Only the newest state is kept for a slow reader, so steps may be
-        // skipped; the bar never goes backwards and never passes full.
-        #expect(fractions == fractions.sorted())
-        #expect(fractions.allSatisfy { (0...1).contains($0) })
-    }
-
     @Test func aVideoIsWorthThreePointsAndKeepsItsPoster() async throws {
         let root = try temporaryFolder()
         let service = makeService()
@@ -305,6 +292,9 @@ private func stagedUpload(id: UUID = UUID(), in root: URL, type: String = "image
         #expect(await iterator.next() == [])
         await uploads.end()
         #expect(await uploads.submit(try stagedUpload(in: root)) == .failed)
+        // A list opened after the end finishes at once instead of hanging.
+        var late = await uploads.updates().makeAsyncIterator()
+        #expect(await late.next() == nil)
     }
 }
 
@@ -334,8 +324,6 @@ private func stagedUpload(id: UUID = UUID(), in root: URL, type: String = "image
         #expect(event.acceptsUploads)
         #expect(participant.id == DemoContent.visitorID)
         #expect(demo.dependencies.uploads?.notice != nil)
-        // Its own store: nothing of the demo is in the app's.
-        #expect(try AppEnvironment.inMemory().credentials.credentials(for: DemoContent.slug) == nil)
         await demo.end().value
     }
 

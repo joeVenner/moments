@@ -48,7 +48,8 @@ actor DemoEventService: MomentsService {
 
     func feedPage(slug: String, before: Int?, limit: Int?, credentials: EventCredentials) async throws -> FeedPage {
         let size = min(max(limit ?? 30, 1), 100)
-        let older = moments.filter { before == nil || $0.seq < (before ?? .max) }.sorted { $0.seq > $1.seq }
+        let upper = before ?? .max
+        let older = moments.filter { $0.seq < upper }.sorted { $0.seq > $1.seq }
         let page = Array(older.prefix(size))
         return FeedPage(moments: page, nextBefore: older.count > size ? page.last?.seq : nil, cursor: changeCounter)
     }
@@ -106,7 +107,11 @@ actor DemoEventService: MomentsService {
             let current = totals[id] ?? (moment.uploaderName, 0, 0)
             totals[id] = (current.name, current.points + moment.pointsAwarded, current.count + 1)
         }
-        let ordered = totals.sorted { ($1.value.points, $0.value.name) < ($0.value.points, $1.value.name) }
+        // Most points first; equal points by name.
+        let ordered = totals.sorted { first, second in
+            if first.value.points != second.value.points { return first.value.points > second.value.points }
+            return first.value.name < second.value.name
+        }
         var entries: [LeaderboardEntry] = []
         for (index, entry) in ordered.enumerated() {
             // Equal points share a rank: 1, 1, 3.

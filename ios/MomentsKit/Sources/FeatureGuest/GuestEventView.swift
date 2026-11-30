@@ -199,12 +199,11 @@ public struct GuestEventView: View {
         }
         // A finished upload is in the feed now: show it without waiting for
         // the next poll, and the new points once the batch is through.
-        .onChange(of: progress?.doneCount) { old, new in
+        .onChange(of: progress?.finishedBatches) { old, new in
             guard let old, let new, new > old else { return }
-            let isBatchDone = progress?.activeCount == 0
             Task {
                 await feed?.poll()
-                if isBatchDone { await leaderboard?.refresh() }
+                await leaderboard?.refresh()
             }
         }
         // VoiceOver hears uploads start and finish, as in the App Clip. Not

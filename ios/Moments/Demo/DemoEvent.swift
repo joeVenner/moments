@@ -65,10 +65,6 @@ final class DemoEvent {
         let root = stagingRoot
         return Task.detached(priority: .utility) {
             await uploads?.end()
-            // Picked originals still waiting to be prepared (they carry
-            // location data). Only the demo's share sheet can be using the
-            // inbox while the demo is open.
-            GuestUploadsLaunch.clearLeftovers()
             guard let root else { return }
             do {
                 try FileManager.default.removeItem(at: root)

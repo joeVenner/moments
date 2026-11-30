@@ -45,6 +45,9 @@ public final class UploadProgressModel {
     public var activeCount: Int { rows.count { !$0.isFinished } }
     public var failedCount: Int { rows.count { if case .failed = $0.status { true } else { false } } }
     public var doneCount: Int { rows.count { $0.status == .done } }
+    /// Goes up each time a batch finishes while this is watching, so the
+    /// event screen can show the new moments and points once, at the end.
+    public private(set) var finishedBatches = 0
     /// How far the batch is, 0...1, over the items that can still arrive
     /// (a failed one would otherwise fill the bar).
     public var overallFraction: Double {
@@ -119,10 +122,22 @@ public final class UploadProgressModel {
     }
 
     private func followQueue() async {
+        // The first state is what was already there (finished uploads stay
+        // in the queue): only later ones can finish a batch.
+        var doneBefore: Int?
         for await queue in await source.updates() {
             self.queue = queue.filter { $0.eventSlug == eventSlug }
             refreshRows()
+            if Self.finishesBatch(doneBefore: doneBefore, done: doneCount, active: activeCount) { finishedBatches += 1 }
+            doneBefore = doneCount
         }
+    }
+
+    /// Whether a queue state ends a batch: something was shared since the
+    /// last state and nothing is left to send. Never the first state.
+    nonisolated static func finishesBatch(doneBefore: Int?, done: Int, active: Int) -> Bool {
+        guard let doneBefore else { return false }
+        return done > doneBefore && active == 0
     }
 
     private func followNetwork(_ network: AsyncStream<Bool>) async {
