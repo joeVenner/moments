@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Server: hourly upkeep of hosting plans. A cancelled plan lapses at the end of its period, a finished download window ends the plan and hands its events to the purge job, a plan Apple went quiet about is checked with Apple again, and handled App Store notifications are dropped after 90 days.
 - Server: hosting plans follow App Store purchases. The app reports a purchase (`POST /api/v1/admin/purchases`), Apple reports changes (`POST /api/v1/appstore/notifications`), and either way the server asks Apple for the real state before changing a plan: new plan, renewal, upgrade, downgrade, failed payment, expiry, refund, Extra event. Off (503) until the In-App Purchase key is set as a secret.
 - iOS: hosts sign in with Apple. The sign-in sheet leads with Sign in with Apple; the event admin login is behind "Use an admin login". No name or email is asked for.
 - Server: hosts can sign in with Apple (`POST /api/v1/host/auth/apple`). The first sign-in creates the host's account; no name or email is stored. Off (503) until the Apple key is set as a secret.
