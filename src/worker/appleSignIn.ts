@@ -220,10 +220,13 @@ export async function exchangeAppleCode(
     // Not JSON: handled by the status below.
   }
   if (!response.ok) {
-    if (response.status === 400 && body.error === "invalid_grant") throw new AppleSignInError("invalid_grant", "Apple refused the code");
-    if (response.status === 400 && body.error === "invalid_client") throw new AppleSignInError("misconfigured", "Apple refused the client secret");
     if (response.status >= 500) throw new AppleSignInError("apple_unavailable", `Apple answered ${response.status}`);
-    throw new AppleSignInError("misconfigured", `Apple answered ${response.status}`);
+    // Our own credentials were refused: a server fault, worth an error log.
+    if (body.error === "invalid_client" || body.error === "unauthorized_client" || response.status !== 400) {
+      throw new AppleSignInError("misconfigured", `Apple answered ${response.status}`);
+    }
+    // Every other 400 (invalid_grant, invalid_request) is about the code the app sent.
+    throw new AppleSignInError("invalid_grant", "Apple refused the code");
   }
   const subject = await identityFromIdToken(body.id_token, input.rawNonce, now);
   const refreshToken = typeof body.refresh_token === "string" && body.refresh_token.length > 0 ? body.refresh_token : null;

@@ -124,7 +124,9 @@ describe("exchangeAppleCode", () => {
   it.each([
     [400, { error: "invalid_grant" }, "invalid_grant"],
     [400, { error: "invalid_client" }, "misconfigured"],
-    [400, { error: "invalid_request" }, "misconfigured"],
+    [400, { error: "invalid_request" }, "invalid_grant"],
+    [400, { error: "unauthorized_client" }, "misconfigured"],
+    [400, "not json", "invalid_grant"],
     [403, {}, "misconfigured"],
     [500, {}, "apple_unavailable"],
     [503, "not json", "apple_unavailable"],
