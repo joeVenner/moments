@@ -20,6 +20,22 @@ struct AppTabState: Equatable {
 
     private(set) var tab = AppTab.events
     private(set) var hasOpenedHosting = false
+    /// Whether the host portal has been shown since the last sign-out.
+    private(set) var hasEnteredPortal = false
+
+    /// The host portal is showing. Its first showing (a sign-in, or a
+    /// launch already signed in) opens on Hosting; later ones (back from
+    /// an event) keep the tab the host was on.
+    mutating func enterPortal() -> Refresh? {
+        guard !hasEnteredPortal else { return nil }
+        hasEnteredPortal = true
+        return select(.hosting)
+    }
+
+    /// Signed out: the next host starts fresh.
+    mutating func leavePortal() {
+        self = AppTabState()
+    }
 
     /// Shows `newTab`; nil when it was already showing.
     mutating func select(_ newTab: AppTab) -> Refresh? {
@@ -45,9 +61,10 @@ struct AppShell: View {
     let notice: String?
     /// The welcome's choice, opened (and cleared) when the shell appears.
     @Binding var opening: WelcomeChoice?
+    /// Kept by the root, so coming back from an event keeps the tab.
+    @Binding var tabs: AppTabState
 
     @Environment(\.scenePhase) private var scenePhase
-    @State private var tabs = AppTabState()
     @State private var scanSheet: ScanSheet?
     // Read now, so the Scan button is there from the first frame.
     @State private var cameraAccess = CameraAccess.current
@@ -67,9 +84,11 @@ struct AppShell: View {
         .onChange(of: isHost, initial: true) {
             if isHost {
                 isShowingSignIn = false
-                select(.hosting)
+                apply(tabs.enterPortal())
+                // A notice (e.g. after a slideshow link) is on the Events tab.
+                if notice != nil { select(.events) }
             } else {
-                tabs = AppTabState()
+                tabs.leavePortal()
             }
         }
         .sheet(isPresented: $isShowingSignIn) {
@@ -154,7 +173,11 @@ struct AppShell: View {
     }
 
     private func select(_ newTab: AppTab) {
-        guard let refresh = tabs.select(newTab) else { return }
+        apply(tabs.select(newTab))
+    }
+
+    private func apply(_ refresh: AppTabState.Refresh?) {
+        guard let refresh else { return }
         // Typing in a tab that just went out of sight would leave its keyboard up.
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         switch refresh {

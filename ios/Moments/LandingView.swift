@@ -39,11 +39,15 @@ struct LandingView: View {
         case myEvents, link
     }
 
+    /// A little down from the top: the page runs under the status bar, so
+    /// a section scrolled to the very top would sit behind it.
+    private static let scrollAnchor = UnitPoint(x: 0.5, y: 0.12)
+
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
                 content { anchor in
-                    withAnimation(Motion.animation(Motion.standard, reduceMotion: reduceMotion)) { proxy.scrollTo(anchor, anchor: .top) }
+                    withAnimation(Motion.animation(Motion.standard, reduceMotion: reduceMotion)) { proxy.scrollTo(anchor, anchor: Self.scrollAnchor) }
                 }
             }
             .scrollDismissesKeyboard(.interactively)
@@ -78,7 +82,8 @@ struct LandingView: View {
             kinds
             Group {
                 HowItWorks()
-                LinkJoinCard(navigation: navigation, isPrimary: onScan == nil, isFocused: $isLinkFocused)
+                // Join an event is this page's one orange button.
+                LinkJoinCard(navigation: navigation, isPrimary: false, isFocused: $isLinkFocused)
                     .id(Anchor.link)
                 if myEvents.phase == .unavailable {
                     // The keychain is locked (or unreadable); pull to refresh retries.
@@ -111,7 +116,9 @@ struct LandingView: View {
             .disabled(isScanBusy)
             HStack(spacing: Spacing.sm) {
                 Button {
-                    if myEvents.entries.isEmpty { isShowingNoEvents = true } else { scrollTo(.myEvents) }
+                    guard myEvents.entries.isEmpty else { return scrollTo(.myEvents) }
+                    isShowingNoEvents = true
+                    AccessibilityNotification.Announcement(String(localized: "No events yet. Scan an event's QR code or open its link, and it shows up here.")).post()
                 } label: {
                     Label("My events", systemImage: "calendar")
                 }
@@ -186,7 +193,7 @@ struct LandingHero: View {
         // Room for the picture above the words; the words set the rest.
         .padding(.top, 300)
         .background(alignment: .top) {
-            Image("LandingHero")
+            Image(decorative: "LandingHero")
                 .resizable()
                 .scaledToFill()
                 .frame(height: 420, alignment: .top)
@@ -213,7 +220,8 @@ struct EventKindTile: View {
     let card: EventKindCard
 
     var body: some View {
-        Image(card.image)
+        // Decorative: otherwise VoiceOver reads the asset's name.
+        Image(decorative: card.image)
             .resizable()
             .scaledToFill()
             .frame(width: 180, height: 225)
