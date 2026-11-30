@@ -212,6 +212,11 @@ private let invite = String(repeating: "ab12", count: 16)
         #expect(HostSignInView.message(for: .locked).contains("15"))
     }
 
+    @Test func aSignInErrorStaysWhenTheFormEmptiesThePassword() {
+        #expect(!HostSignInView.passwordEditClearsFailure(""))
+        #expect(HostSignInView.passwordEditClearsFailure("a"))
+    }
+
     @Test func newEventProblemsAreWordedInOrderAndMissingFieldsStaySilent() {
         let messages = HostEventFormText.messages(for: [.titleMissing, .typeMissing, .endBeforeStart, .titleTooLong])
         #expect(messages.count == 2)
