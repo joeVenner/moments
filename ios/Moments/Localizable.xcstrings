@@ -1665,6 +1665,16 @@
         }
       }
     },
+    "Everyone shares": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout le monde partage"
+          }
+        }
+      }
+    },
     "Everyone will need the new PIN or invite link. Guests already in are signed out, and the old invite link stops working.": {
       "localizations": {
         "fr": {
@@ -1807,6 +1817,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Les invités scannent un QR code et partagent photos et vidéos depuis leur téléphone, sans rien installer. Vous gardez chaque moment, en pleine qualité."
+          }
+        }
+      }
+    },
+    "Guests scan the QR code on the table. No account, nothing to download.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les invités scannent le QR code sur la table. Pas de compte, rien à télécharger."
           }
         }
       }
@@ -2220,6 +2240,16 @@
         }
       }
     },
+    "Keep every moment": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gardez chaque souvenir"
+          }
+        }
+      }
+    },
     "Large videos on Wi-Fi only": {
       "localizations": {
         "fr": {
@@ -2557,6 +2587,16 @@
         }
       }
     },
+    "Next": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suivant"
+          }
+        }
+      }
+    },
     "No events yet. Scan an event's QR code or open its link, and it shows up here.": {
       "localizations": {
         "fr": {
@@ -2865,6 +2905,16 @@
         }
       }
     },
+    "Page %lld of %lld": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page %lld sur %lld"
+          }
+        }
+      }
+    },
     "Parties": {
       "localizations": {
         "fr": {
@@ -2986,6 +3036,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Photos et vidéos de votre photothèque"
+          }
+        }
+      }
+    },
+    "Photos and videos land in one live album. Hearts, points and a leaderboard keep it going.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photos et vidéos arrivent dans un seul album en direct. Cœurs, points et classement entretiennent l'ambiance."
           }
         }
       }
@@ -3499,6 +3559,16 @@
         }
       }
     },
+    "Scan and you're in": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scannez, vous y êtes"
+          }
+        }
+      }
+    },
     "Scan the QR code on the table or the invitation, or paste the event's link.": {
       "localizations": {
         "fr": {
@@ -3839,6 +3909,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Connexion en cours"
+          }
+        }
+      }
+    },
+    "Skip": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passer"
           }
         }
       }
@@ -4201,6 +4281,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "L'hôte a modifié l'accès à cet événement. Rejoignez-le à nouveau pour continuer."
+          }
+        }
+      }
+    },
+    "The host keeps it all, in full quality, long after the last dance.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'organisateur garde tout, en pleine qualité, bien après la dernière danse."
           }
         }
       }

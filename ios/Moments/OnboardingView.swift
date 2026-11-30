@@ -45,132 +45,147 @@ struct WelcomePlan: Identifiable {
     ]
 }
 
-/// The first launch: what Moments is, how it works and how hosting is sold
-/// (the website's landing, on a phone), then join or host.
+/// One page of the first-launch welcome: a picture with a few words under it.
+struct OnboardingPage: Identifiable {
+    /// The picture in the asset catalog (generated for the app).
+    let image: String
+    let title: LocalizedStringResource
+    let detail: LocalizedStringResource
+    var id: String { image }
+
+    static let all = [
+        OnboardingPage(
+            image: "OnboardingScan", title: "Scan and you're in",
+            detail: "Guests scan the QR code on the table. No account, nothing to download."
+        ),
+        OnboardingPage(
+            image: "OnboardingShare", title: "Everyone shares",
+            detail: "Photos and videos land in one live album. Hearts, points and a leaderboard keep it going."
+        ),
+        OnboardingPage(
+            image: "OnboardingKeep", title: "Keep every moment",
+            detail: "The host keeps it all, in full quality, long after the last dance."
+        ),
+    ]
+}
+
+/// The first launch: three pictures that say what Moments is, then join or
+/// host. Skippable from every page.
 struct OnboardingView: View {
-    /// nil: "Not now".
+    /// nil: "Not now" or "Skip".
     let onFinish: (WelcomeChoice?) -> Void
 
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var page = OnboardingPage.all[0].id
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var isLastPage: Bool { page == OnboardingPage.all.last?.id }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Spacing.xl) {
-                hero
-                HowItWorks()
-                plans
-                // At the largest text sizes pinned buttons would leave little
-                // room to scroll: they scroll with the rest instead.
-                if dynamicTypeSize.isAccessibilitySize { actions }
+        VStack(spacing: 0) {
+            TabView(selection: $page) {
+                ForEach(OnboardingPage.all) { OnboardingPageView(page: $0).tag($0.id) }
             }
-            .padding(.horizontal, Spacing.lg)
-            .padding(.vertical, Spacing.xl)
-            .frame(maxWidth: 600, alignment: .leading)
-            .frame(maxWidth: .infinity)
+            .tabViewStyle(.page(indexDisplayMode: .never))
+            // The pictures run under the status bar; the buttons stay below them.
+            .ignoresSafeArea(edges: .top)
+            footer
         }
-        .scrollBounceBehavior(.basedOnSize)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if !dynamicTypeSize.isAccessibilitySize { pinnedActions }
+        .overlay(alignment: .topTrailing) {
+            Button("Skip") { onFinish(nil) }
+                .buttonStyle(.plain)
+                .font(MomentsFont.body())
+                .foregroundStyle(MomentsColor.text)
+                .frame(minWidth: Radius.minimumTapTarget, minHeight: Radius.minimumTapTarget)
+                .contentShape(Rectangle())
+                .padding(.horizontal, Spacing.md)
         }
         .background(MomentsColor.background.ignoresSafeArea())
     }
 
-    private var hero: some View {
-        VStack(alignment: .leading, spacing: Spacing.md) {
-            Text(verbatim: "Moments")
-                .font(MomentsFont.display(.title2))
-                .foregroundStyle(MomentsColor.text)
-                .accessibilityHidden(true)
-            HStack(spacing: Spacing.xs) {
-                Circle().fill(MomentsColor.accent).frame(width: 8, height: 8).accessibilityHidden(true)
-                Text("For weddings, birthdays and every party")
-                    .font(MomentsFont.caption())
-                    .foregroundStyle(MomentsColor.textMuted)
+    private var footer: some View {
+        VStack(spacing: Spacing.md) {
+            dots
+            if isLastPage {
+                Button("Join an event") { onFinish(.join) }
+                    .buttonStyle(.momentsPrimary)
+                Button("Host an event") { onFinish(.host) }
+                    .buttonStyle(.momentsSecondary)
+            } else {
+                Button("Next", action: next)
+                    .buttonStyle(.momentsPrimary)
             }
-            .padding(.horizontal, Spacing.sm)
-            .padding(.vertical, Spacing.xs)
-            .background(MomentsColor.surface, in: Capsule())
-            .overlay(Capsule().strokeBorder(MomentsColor.border))
-            VStack(alignment: .leading, spacing: 0) {
-                Text("Every guest's camera.")
-                    .foregroundStyle(MomentsColor.text)
-                Text("One shared album.")
-                    .foregroundStyle(MomentsColor.accent)
-            }
-            .font(MomentsFont.display(.largeTitle))
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
-            Text("Guests scan a QR code and share photos and videos from their phone, with nothing to install. You keep every moment, in full quality.")
-                .font(MomentsFont.body())
-                .foregroundStyle(MomentsColor.textMuted)
-                .fixedSize(horizontal: false, vertical: true)
         }
+        .padding(.horizontal, Spacing.lg)
+        .padding(.vertical, Spacing.md)
+        .frame(maxWidth: 600)
+        .frame(maxWidth: .infinity)
     }
 
-    private var plans: some View {
+    /// Which page is showing; one VoiceOver stop that says it in words.
+    private var dots: some View {
+        let index = OnboardingPage.all.firstIndex { $0.id == page } ?? 0
+        return HStack(spacing: Spacing.xs) {
+            ForEach(OnboardingPage.all.indices, id: \.self) { dot in
+                Capsule()
+                    .fill(dot == index ? MomentsColor.accent : MomentsColor.border)
+                    .frame(width: dot == index ? 20 : 8, height: 8)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Page \(index + 1) of \(OnboardingPage.all.count)"))
+    }
+
+    private func next() {
+        guard let index = OnboardingPage.all.firstIndex(where: { $0.id == page }),
+              OnboardingPage.all.indices.contains(index + 1)
+        else { return }
+        withAnimation(Motion.animation(Motion.standard, reduceMotion: reduceMotion)) {
+            page = OnboardingPage.all[index + 1].id
+        }
+    }
+}
+
+/// A page: its picture filling the screen, fading into the page colour
+/// where the words sit.
+private struct OnboardingPageView: View {
+    let page: OnboardingPage
+
+    var body: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
-            sectionTitle("Hosting plans")
-            Text("One monthly plan, sized by how many guests will share. Each includes your main event and a test event.")
-                .font(MomentsFont.body(.subheadline))
-                .foregroundStyle(MomentsColor.textMuted)
-                .fixedSize(horizontal: false, vertical: true)
-            VStack(spacing: 0) {
-                ForEach(WelcomePlan.all) { plan in
-                    HStack {
-                        Text("Up to \(plan.guests) guests")
-                            .font(MomentsFont.heading(.headline))
-                            .foregroundStyle(MomentsColor.text)
-                        Spacer(minLength: Spacing.sm)
-                        Text(plan.fit)
-                            .font(MomentsFont.caption())
-                            .foregroundStyle(MomentsColor.textMuted)
-                            .multilineTextAlignment(.trailing)
-                    }
-                    .padding(.vertical, Spacing.sm)
-                    .accessibilityElement(children: .combine)
-                    if plan.guests != WelcomePlan.all.last?.guests {
-                        Divider().overlay(MomentsColor.border)
-                    }
-                }
-            }
-            .padding(.horizontal, Spacing.md)
-            .background(MomentsColor.surface, in: RoundedRectangle(cornerRadius: Radius.card))
-            .overlay(RoundedRectangle(cornerRadius: Radius.card).strokeBorder(MomentsColor.border))
-            Text("Guests never pay. Prices are shown when you subscribe.")
-                .font(MomentsFont.caption())
-                .foregroundStyle(MomentsColor.textMuted)
-        }
-    }
-
-    private var pinnedActions: some View {
-        actions
-            .padding(.horizontal, Spacing.lg)
-            .padding(.top, Spacing.sm)
-            .frame(maxWidth: 600)
-            .frame(maxWidth: .infinity)
-            .background(MomentsColor.background.ignoresSafeArea(edges: .bottom))
-            .overlay(alignment: .top) { Divider().overlay(MomentsColor.border) }
-    }
-
-    private var actions: some View {
-        VStack(spacing: Spacing.sm) {
-            Button("Join an event") { onFinish(.join) }
-                .buttonStyle(.momentsPrimary)
-            Button("Host an event") { onFinish(.host) }
-                .buttonStyle(.momentsSecondary)
-            Button("Not now") { onFinish(nil) }
+            Spacer(minLength: 0)
+            Text(page.title)
+                .font(MomentsFont.display(.largeTitle))
+                .foregroundStyle(MomentsColor.text)
+                .accessibilityAddTraits(.isHeader)
+            Text(page.detail)
                 .font(MomentsFont.body())
                 .foregroundStyle(MomentsColor.textMuted)
-                .frame(minHeight: Radius.minimumTapTarget)
         }
-    }
-
-    private func sectionTitle(_ title: LocalizedStringResource) -> some View {
-        Text(title)
-            .font(MomentsFont.display(.title2))
-            .foregroundStyle(MomentsColor.text)
-            .accessibilityAddTraits(.isHeader)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: 600, maxHeight: .infinity, alignment: .bottomLeading)
+        .padding(.horizontal, Spacing.lg)
+        .padding(.bottom, Spacing.lg)
+        .frame(maxWidth: .infinity)
+        .background {
+            Image(decorative: page.image)
+                .resizable()
+                .scaledToFill()
+                .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+                .clipped()
+                .overlay {
+                    LinearGradient(
+                        stops: [
+                            .init(color: MomentsColor.background.opacity(0.35), location: 0),
+                            .init(color: MomentsColor.background.opacity(0), location: 0.25),
+                            .init(color: MomentsColor.background.opacity(0.2), location: 0.55),
+                            .init(color: MomentsColor.background, location: 0.92),
+                        ],
+                        startPoint: .top, endPoint: .bottom
+                    )
+                }
+                .ignoresSafeArea(edges: .top)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

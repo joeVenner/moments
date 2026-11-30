@@ -103,6 +103,14 @@ private let invite = String(repeating: "ab12", count: 16)
         }
     }
 
+    @Test func theWelcomeHasThreePagesWithTheirPictures() {
+        #expect(OnboardingPage.all.count == 3)
+        #expect(Set(OnboardingPage.all.map(\.id)).count == 3)
+        for page in OnboardingPage.all {
+            #expect(UIImage(named: page.image) != nil, "\(page.image) is missing from the asset catalog")
+        }
+    }
+
     /// The tiers hosting is sold in (migrations/0025_plans.sql); prices
     /// come from StoreKit, not from here.
     @Test func theWelcomeListsTheHostingTiers() {
