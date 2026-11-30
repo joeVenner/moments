@@ -16,19 +16,10 @@ enum OnboardingFlow {
 
 /// What the welcome's buttons ask the home screen to open.
 enum WelcomeChoice: Equatable {
-    /// "Join an event": the scanner, over the Events tab.
+    /// "Join an event": the scanner, over the landing.
     case join
-    /// "Host an event": the Hosting tab, where hosts sign in.
+    /// "Host an event": the sign-in sheet, which leads to the host portal.
     case host
-
-    var tab: AppTab {
-        switch self {
-        case .join: .events
-        case .host: .hosting
-        }
-    }
-
-    var opensScanner: Bool { self == .join }
 
     /// The pending choice, once: it is cleared as it is taken, so a home
     /// screen rebuilt later (after an event link closes) doesn't reopen it.

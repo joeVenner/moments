@@ -170,6 +170,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Admin privacy controls warn that saving a new PIN signs every guest out and replaces the invitation link.
 
 ### Changed
+- iOS: the app opens on a landing page for anyone not signed in: a hero photo, Join an event, My events and Log in, a sample event to try, the kinds of events it suits, how it works and a link box. The tab bar is gone there.
+- iOS: after logging in, hosts get the host portal: Hosting (first) and Events under the tab bar, with Scan between them. Signing out returns to the landing.
 - iOS: when a batch of uploads finishes, the event screen shows the new moments and points right away instead of at the next refresh.
 - iOS: build number raised to 2 for the second TestFlight upload.
 - Server: a hosting plan that points at a product without a guest limit is now logged as `product_guest_cap_missing` with the product id before the app API answers 500, so the data bug is easy to find.

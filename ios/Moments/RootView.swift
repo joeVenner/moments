@@ -17,6 +17,8 @@ struct RootView: View {
     @AppStorage(OnboardingFlow.completedKey) private var hasOnboarded = false
     /// What the welcome asked to open, for the home screen it hands over to.
     @State private var welcomeChoice: WelcomeChoice?
+    /// The host portal's tab, kept while an event or the demo is showing.
+    @State private var tabs = AppTabState()
 
     init(navigation: AppNavigation, environment: AppEnvironment) {
         self.navigation = navigation
@@ -50,7 +52,7 @@ struct RootView: View {
                     account: environment.hostAccount, events: environment.hostEvents,
                     service: environment.hostService, mediaFetcher: environment.guest.mediaFetcher,
                     downloads: environment.hostDownloads
-                ), notice: notice, opening: $welcomeChoice)
+                ), notice: notice, opening: $welcomeChoice, tabs: $tabs)
             }
         }
         // Universal links arrive here; App Clip invocations arrive as a
