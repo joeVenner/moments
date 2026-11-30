@@ -53,11 +53,20 @@
           "expires_at": {
             "type": "string",
             "description": "UTC, `YYYY-MM-DD HH:MM:SS`; sign in again after it"
+          },
+          "purchase_token": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Set this as the `appAccountToken` of every App Store purchase: it is how a purchase is tied to this host, and one without it is refused. Null for the operator, who can't buy (show no purchase screens)."
           }
         },
         "required": [
           "subject",
-          "expires_at"
+          "expires_at",
+          "purchase_token"
         ]
       },
       "Error": {

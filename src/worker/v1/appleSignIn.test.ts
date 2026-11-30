@@ -81,7 +81,9 @@ describe("POST /api/v1/host/auth/apple", () => {
 
     const auth = { Authorization: `Bearer ${body.token}` };
     const session = await call("/admin/session", { headers: auth });
-    expect(HostSessionSchema.parse(await session.json()).subject).toBe("apple");
+    // The host's own id comes back for App Store purchases, at sign-in and after.
+    expect(body.purchase_token).toBe(user.id);
+    expect(HostSessionSchema.parse(await session.json())).toMatchObject({ subject: "apple", purchase_token: user.id });
     // A new host has no plan and no events, and sees nobody else's.
     expect(await (await call("/admin/plan", { headers: auth })).json()).toEqual({ plan: null });
     sqlite.raw

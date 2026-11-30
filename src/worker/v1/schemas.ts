@@ -387,6 +387,10 @@ export const HostSessionSchema = z
   .object({
     subject: z.string().openapi({ description: "How the host signed in: `operator` (the admin login) or `apple`" }),
     expires_at: z.string().openapi({ description: "UTC, `YYYY-MM-DD HH:MM:SS`; sign in again after it" }),
+    purchase_token: z.string().uuid().nullable().openapi({
+      description:
+        "Set this as the `appAccountToken` of every App Store purchase: it is how a purchase is tied to this host, and one without it is refused. Null for the operator, who can't buy (show no purchase screens).",
+    }),
   })
   .openapi("HostSession");
 

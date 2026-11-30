@@ -824,6 +824,15 @@ const deleteAccountRoute = createRoute({
   },
 });
 
+function sessionWire(session: HostSession) {
+  return {
+    subject: session.subject,
+    expires_at: session.expiresAt,
+    // The operator hosts without a plan and never buys one.
+    purchase_token: session.role === "host" ? session.userId : null,
+  };
+}
+
 /** Exact match: `POST /admin/session/` or any other spelling stays gated. */
 const SIGN_IN_PATH = `/api/v1${signInRoute.path}`;
 const HOST_AUTH_REQUIRED = { error: "Sign in again.", code: "host_auth_required" };
@@ -998,7 +1007,7 @@ v1.openapi(signInRoute, async (c) => {
     return c.json({ error: "Wrong username or password.", code: "invalid_credentials" }, 401);
   }
   const { token, session } = await createHostSession(c.env.DB, c.env);
-  return c.json({ token, token_type: "Bearer", subject: session.subject, expires_at: session.expiresAt }, 201);
+  return c.json({ token, token_type: "Bearer", ...sessionWire(session) }, 201);
 });
 
 v1.openapi(appleSignInRoute, async (c) => {
@@ -1031,12 +1040,12 @@ v1.openapi(appleSignInRoute, async (c) => {
   }
   const { userId } = await findOrCreateAppleUser(c.env.DB, c.env, identity);
   const { token, session } = await createHostSession(c.env.DB, c.env, new Date(), { userId, subject: "apple", role: "host" });
-  return c.json({ token, token_type: "Bearer", subject: session.subject, expires_at: session.expiresAt }, 201);
+  return c.json({ token, token_type: "Bearer", ...sessionWire(session) }, 201);
 });
 
 v1.openapi(getSessionRoute, (c) => {
   const session = c.get("hostSession");
-  return c.json({ subject: session.subject, expires_at: session.expiresAt }, 200);
+  return c.json(sessionWire(session), 200);
 });
 
 v1.openapi(getHostPlanRoute, async (c) => {
