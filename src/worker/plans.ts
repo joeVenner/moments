@@ -56,6 +56,8 @@ export type StoreEvent =
   | { readonly kind: "expired"; readonly at: Date }
   /** `periodEndsAt` is the end of the period that was paid back. */
   | { readonly kind: "refunded"; readonly periodEndsAt: Date; readonly at: Date }
+  /** Bought again after a refund, before anything was deleted. */
+  | { readonly kind: "repurchased"; readonly productId: string; readonly periodEndsAt: Date; readonly at: Date }
   | { readonly kind: "readonly_ended"; readonly at: Date };
 
 export const READONLY_DAYS_AFTER_LAPSE = 30;
@@ -172,6 +174,19 @@ export function applyStoreEvent(plan: Plan, event: StoreEvent): Plan {
         pendingProductId: null,
         graceEndsAt: null,
         readonlyUntil: earlier(plan.readonlyUntil, addDays(event.at, READONLY_DAYS_AFTER_REFUND)),
+      };
+    case "repurchased":
+      // A renewal never revives a refunded plan; a new purchase does, on the
+      // same row, so the host's events come back with it.
+      if (plan.state !== "revoked" || event.periodEndsAt <= event.at) return plan;
+      return {
+        ...plan,
+        state: "active",
+        productId: event.productId,
+        pendingProductId: null,
+        periodEndsAt: copy(event.periodEndsAt),
+        graceEndsAt: null,
+        readonlyUntil: null,
       };
     case "readonly_ended":
       if ((plan.state !== "lapsed" && plan.state !== "revoked") || !plan.readonlyUntil) return plan;

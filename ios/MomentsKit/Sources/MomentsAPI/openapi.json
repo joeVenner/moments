@@ -224,6 +224,32 @@
         ],
         "description": "Null when the host has no plan (or is the operator)"
       },
+      "ReportPurchaseRequest": {
+        "type": "object",
+        "properties": {
+          "transaction_id": {
+            "type": "string",
+            "pattern": "^\\d{1,32}$",
+            "description": "StoreKit's `Transaction.id` of the purchase (a plan, a plan change or an Extra event)"
+          }
+        },
+        "required": [
+          "transaction_id"
+        ]
+      },
+      "StoreNotificationRequest": {
+        "type": "object",
+        "properties": {
+          "signedPayload": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100000
+          }
+        },
+        "required": [
+          "signedPayload"
+        ]
+      },
       "AdminEventList": {
         "type": "object",
         "properties": {
@@ -1823,6 +1849,208 @@
           },
           "426": {
             "description": "This app build is too old; show the update screen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any other error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/purchases": {
+      "post": {
+        "operationId": "reportPurchase",
+        "tags": [
+          "Host"
+        ],
+        "summary": "Tell the server about a purchase the app just made (or restored)",
+        "description": "The server asks Apple about the transaction and brings the host's plan in line: a new plan, a renewal, a tier change or an Extra event. Only a purchase made with this host's id as `appAccountToken` counts. Safe to repeat; Apple's own notifications do the same work.",
+        "security": [
+          {
+            "hostSession": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportPurchaseRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The host's plan as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostPlanResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`invalid_request`: not a transaction id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`host_auth_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "`plan_required`: an Extra event needs a plan that allows new events",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`not_a_host`: the operator has no plan to buy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`purchase_not_found`: Apple knows no such purchase of this app's products",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`purchase_not_yours`: the purchase was made for another host, or for none",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "This app build is too old; show the update screen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`store_unavailable`: Apple can't be asked right now; try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any other error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/appstore/notifications": {
+      "post": {
+        "operationId": "appStoreNotification",
+        "tags": [
+          "Store"
+        ],
+        "summary": "App Store Server Notifications V2 (called by Apple)",
+        "description": "A notification is only a reason to look: the server reads the transaction id from it and asks Apple for the real state. Nothing in the body is trusted, so a forged one can only cause that look-up.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoreNotificationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Handled (or nothing to do)"
+          },
+          "400": {
+            "description": "`invalid_request`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`store_unavailable`: Apple should send it again",
             "content": {
               "application/json": {
                 "schema": {
