@@ -4,9 +4,9 @@ import FeatureHost
 import MomentsAPI
 import SwiftUI
 
-/// The Events tab, and the app's landing: what Moments is, the ways in
-/// (scan, host, paste a link), the events joined on this phone, and how it
-/// works.
+/// A signed-in host's Events tab: the events they joined as a guest, and
+/// the ways into another (scan, paste a link). Everyone else sees
+/// `LandingView`.
 struct HomeView: View {
     let navigation: AppNavigation
     let myEvents: MyEventsModel
@@ -15,8 +15,6 @@ struct HomeView: View {
     /// Opens the scanner; nil on a device without a camera.
     let onScan: (() -> Void)?
     let isScanBusy: Bool
-    /// Shows the Hosting tab, where hosts sign in.
-    var onHost: () -> Void = {}
 
     /// The host's account and events, for the Hosting tab and every host
     /// screen behind it.
@@ -30,8 +28,6 @@ struct HomeView: View {
         let downloads: HostDownloads
     }
 
-    @State private var link = ""
-    @State private var isRejected = false
     @FocusState private var isLinkFocused: Bool
 
     var body: some View {
@@ -50,15 +46,29 @@ struct HomeView: View {
     /// Everything without the scroll view (also rendered by screenshot tests).
     var content: some View {
         VStack(alignment: .leading, spacing: Spacing.lg) {
-            hero
-            actions
-            DemoEventCard(action: navigation.openDemo)
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                Text("Events")
+                    .font(MomentsFont.display())
+                    .foregroundStyle(MomentsColor.text)
+                    .accessibilityAddTraits(.isHeader)
+                Text(notice ?? String(localized: "The events you joined as a guest, and the way into the next one."))
+                    .font(MomentsFont.body())
+                    .foregroundStyle(MomentsColor.textMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let onScan {
+                Button(action: onScan) {
+                    Label("Scan QR code", systemImage: "qrcode.viewfinder")
+                }
+                .buttonStyle(.momentsPrimary)
+                .disabled(isScanBusy)
+            }
             if !myEvents.entries.isEmpty {
                 // The list carries its own "Your events" heading.
                 MyEventsList(entries: myEvents.entries, open: navigation.open)
             }
-            joinCard
-            HowItWorks()
+            LinkJoinCard(navigation: navigation, isPrimary: onScan == nil, isFocused: $isLinkFocused)
+            DemoEventCard(action: navigation.openDemo)
             if myEvents.phase == .unavailable {
                 // The keychain is locked (or unreadable); pull to refresh retries.
                 Text("Your events can't be shown right now. Pull down to try again.")
@@ -72,53 +82,19 @@ struct HomeView: View {
         .padding(.top, Spacing.xl)
         .padding(.bottom, Spacing.lg)
     }
+}
 
-    /// The brand, the promise, and one line on how it works.
-    private var hero: some View {
-        VStack(alignment: .leading, spacing: Spacing.md) {
-            HStack(spacing: Spacing.xs) {
-                BrandMark(size: 28)
-                Text(verbatim: "Moments")
-                    .font(MomentsFont.display(.title2))
-                    .foregroundStyle(MomentsColor.text)
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: "Moments"))
-            .accessibilityAddTraits(.isHeader)
-            VStack(alignment: .leading, spacing: 0) {
-                Text("Every guest's camera.")
-                    .foregroundStyle(MomentsColor.text)
-                Text("One shared album.")
-                    .foregroundStyle(MomentsColor.accent)
-            }
-            .font(MomentsFont.display(.largeTitle))
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityElement(children: .combine)
-            Text(notice ?? String(localized: "Guests scan a QR code and share photos and videos from their phone, with nothing to install. You keep every moment, in full quality."))
-                .font(MomentsFont.body())
-                .foregroundStyle(MomentsColor.textMuted)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
+/// "Have a link?": paste an event's link to open it.
+struct LinkJoinCard: View {
+    let navigation: AppNavigation
+    /// The one orange button on screen when there is no Scan button.
+    let isPrimary: Bool
+    var isFocused: FocusState<Bool>.Binding
 
-    /// Scan (the one orange button) and Host.
-    private var actions: some View {
-        VStack(spacing: Spacing.sm) {
-            if let onScan {
-                Button(action: onScan) {
-                    Label("Scan QR code", systemImage: "qrcode.viewfinder")
-                }
-                .buttonStyle(.momentsPrimary)
-                .disabled(isScanBusy)
-            }
-            Button(action: onHost) {
-                Label("Host an event", systemImage: "star")
-            }
-            .buttonStyle(.momentsSecondary)
-        }
-    }
+    @State private var link = ""
+    @State private var isRejected = false
 
-    private var joinCard: some View {
+    var body: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             Text("Have a link?")
                 .font(MomentsFont.heading())
@@ -131,7 +107,7 @@ struct HomeView: View {
             TextField(text: $link, prompt: Text("Event link").foregroundStyle(MomentsColor.textMuted)) { Text("Event link") }
                 .linkInput()
                 .submitLabel(.go)
-                .focused($isLinkFocused)
+                .focused(isFocused)
                 .onSubmit(open)
                 .onChange(of: link) { isRejected = false }
                 .momentsField()
@@ -140,8 +116,7 @@ struct HomeView: View {
                     .font(MomentsFont.caption())
                     .foregroundStyle(MomentsColor.accent)
             }
-            // One orange button: Scan when there is one, otherwise this.
-            if onScan == nil {
+            if isPrimary {
                 openButton.buttonStyle(.momentsPrimary)
             } else {
                 openButton.buttonStyle(.momentsSecondary)
@@ -160,7 +135,7 @@ struct HomeView: View {
     private func open() {
         if navigation.handle(text: link) {
             link = ""
-            isLinkFocused = false
+            isFocused.wrappedValue = false
         } else {
             isRejected = true
             AccessibilityNotification.Announcement(String(localized: "That isn't a Moments event link.")).post()

@@ -5,7 +5,7 @@ import FeatureHost
 import SwiftUI
 import UIKit
 
-/// The app's two places, with Scan between them in the bottom bar.
+/// A signed-in host's two places, with Scan between them in the bottom bar.
 enum AppTab: Hashable {
     case events, hosting
 }
@@ -35,8 +35,9 @@ struct AppTabState: Equatable {
     }
 }
 
-/// The home of the app: the Events and Hosting tabs under one bottom bar,
-/// whose middle button scans an event's QR code from either.
+/// The home of the app. Signed out, it is the landing: one page, no tab
+/// bar. Signed in as a host, it is the host portal: Hosting and Events
+/// under a bottom bar whose middle button scans an event's QR code.
 struct AppShell: View {
     let navigation: AppNavigation
     let myEvents: MyEventsModel
@@ -52,24 +53,32 @@ struct AppShell: View {
     @State private var cameraAccess = CameraAccess.current
     @State private var isRequestingCamera = false
     @State private var isKeyboardUp = false
+    @State private var isShowingSignIn = false
+
+    private var isHost: Bool {
+        if case .signedIn = host.account.state { true } else { false }
+    }
 
     var body: some View {
-        // Both tabs stay alive, so each keeps its scroll and navigation.
-        ZStack {
-            HomeView(
-                navigation: navigation, myEvents: myEvents, notice: notice,
-                onScan: scanAction, isScanBusy: isRequestingCamera, onHost: { select(.hosting) }
-            )
-            .tabContent(isSelected: tabs.tab == .events)
-            if tabs.hasOpenedHosting {
-                HostingTab(host: host).tabContent(isSelected: tabs.tab == .hosting)
+        Group {
+            if isHost { portal } else { landing }
+        }
+        // Signing in opens the portal on Hosting; signing out starts over.
+        .onChange(of: isHost, initial: true) {
+            if isHost {
+                isShowingSignIn = false
+                select(.hosting)
+            } else {
+                tabs = AppTabState()
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            // Out of the way while typing, as the system tab bar does.
-            if !isKeyboardUp {
-                AppTabBar(selection: Binding { tabs.tab } set: { select($0) }, onScan: scanAction, isScanBusy: isRequestingCamera)
+        .sheet(isPresented: $isShowingSignIn) {
+            HostSignInView(account: host.account) {
+                isShowingSignIn = false
+            } onCancel: {
+                isShowingSignIn = false
             }
+            .momentsButtonDefaults()
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
             isKeyboardUp = true
@@ -107,11 +116,41 @@ struct AppShell: View {
         }
     }
 
+    private var landing: some View {
+        LandingView(
+            navigation: navigation, myEvents: myEvents, notice: notice,
+            onScan: scanAction, isScanBusy: isRequestingCamera, onLogIn: { isShowingSignIn = true }
+        )
+    }
+
+    private var portal: some View {
+        // Both tabs stay alive, so each keeps its scroll and navigation.
+        ZStack {
+            HomeView(
+                navigation: navigation, myEvents: myEvents, notice: notice,
+                onScan: scanAction, isScanBusy: isRequestingCamera
+            )
+            .tabContent(isSelected: tabs.tab == .events)
+            if tabs.hasOpenedHosting {
+                HostingTab(host: host).tabContent(isSelected: tabs.tab == .hosting)
+            }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            // Out of the way while typing, as the system tab bar does.
+            if !isKeyboardUp {
+                AppTabBar(selection: Binding { tabs.tab } set: { select($0) }, onScan: scanAction, isScanBusy: isRequestingCamera)
+            }
+        }
+    }
+
     private func openWelcomeChoice() {
         guard let choice = WelcomeChoice.take(&opening) else { return }
-        select(choice.tab)
-        // Without a camera, the Events tab's code field is the way in.
-        if choice.opensScanner { startScanning() }
+        switch choice {
+        // Without a camera, the landing's link field is the way in.
+        case .join: startScanning()
+        // A host already signed in is on Hosting anyway.
+        case .host: if !isHost { isShowingSignIn = true }
+        }
     }
 
     private func select(_ newTab: AppTab) {
@@ -153,7 +192,7 @@ struct AppShell: View {
     }
 }
 
-/// Events · Scan · Hosting.
+/// Hosting · Scan · Events.
 struct AppTabBar: View {
     @Binding var selection: AppTab
     /// Nil on a device without a camera: the middle button goes.
@@ -162,7 +201,7 @@ struct AppTabBar: View {
 
     var body: some View {
         HStack(alignment: .center) {
-            tabButton(.events, title: "Events", systemImage: "calendar", selectedImage: "calendar")
+            tabButton(.hosting, title: "Hosting", systemImage: "star", selectedImage: "star.fill")
             Spacer(minLength: Spacing.md)
             if let onScan {
                 Button(action: onScan) {
@@ -176,7 +215,7 @@ struct AppTabBar: View {
                 .accessibilityLabel(Text("Scan a QR code"))
                 Spacer(minLength: Spacing.md)
             }
-            tabButton(.hosting, title: "Hosting", systemImage: "star", selectedImage: "star.fill")
+            tabButton(.events, title: "Events", systemImage: "calendar", selectedImage: "calendar")
         }
         .padding(.horizontal, Spacing.xl)
         .padding(.vertical, Spacing.xs)
@@ -209,70 +248,14 @@ struct AppTabBar: View {
     }
 }
 
-/// The Hosting tab: the host's events once signed in, otherwise an
-/// invitation to sign in.
+/// The Hosting tab: the host's events. Signing out swaps the whole portal
+/// for the landing.
 struct HostingTab: View {
     let host: HomeView.Host
-    @State private var isShowingSignIn = false
 
     var body: some View {
-        Group {
-            if case .signedIn = host.account.state {
-                // Signing out swaps this for the welcome below.
-                HostEventsView(host: host)
-            } else {
-                HostingWelcome { isShowingSignIn = true }
-            }
-        }
-        .onAppear { host.account.refresh() }
-        .sheet(isPresented: $isShowingSignIn) {
-            HostSignInView(account: host.account) {
-                isShowingSignIn = false
-            } onCancel: {
-                isShowingSignIn = false
-            }
-            .momentsButtonDefaults()
-        }
-    }
-}
-
-/// What hosting is, for someone who hasn't signed in.
-struct HostingWelcome: View {
-    let onSignIn: () -> Void
-
-    var body: some View {
-        ScrollView { content }
-            .scrollBounceBehavior(.basedOnSize)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(MomentsColor.background)
-    }
-
-    /// Everything without the scroll view (also rendered by screenshot tests).
-    var content: some View {
-        VStack(alignment: .leading, spacing: Spacing.lg) {
-            Text("Hosting")
-                .font(MomentsFont.display())
-                .foregroundStyle(MomentsColor.text)
-                .accessibilityAddTraits(.isHeader)
-            VStack(alignment: .leading, spacing: Spacing.sm) {
-                Text("Host your own event")
-                    .font(MomentsFont.heading())
-                    .foregroundStyle(MomentsColor.text)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text("A QR code for the tables, one live album for every guest, and every photo and video kept in full quality.")
-                    .font(MomentsFont.body())
-                    .foregroundStyle(MomentsColor.textMuted)
-                    .fixedSize(horizontal: false, vertical: true)
-                Button("Sign in to host", action: onSignIn)
-                    .buttonStyle(.momentsPrimary)
-            }
-            .padding(Spacing.md)
-            .background(MomentsColor.surface, in: RoundedRectangle(cornerRadius: Radius.sheet))
-            .overlay(RoundedRectangle(cornerRadius: Radius.sheet).stroke(MomentsColor.border))
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, Spacing.lg)
-        .padding(.top, Spacing.xl)
+        HostEventsView(host: host)
+            .onAppear { host.account.refresh() }
     }
 }
 

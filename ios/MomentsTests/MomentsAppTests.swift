@@ -6,6 +6,7 @@ import FeatureHost
 import Foundation
 import MomentsDomain
 import Testing
+import UIKit
 @testable import Moments
 
 private let invite = String(repeating: "ab12", count: 16)
@@ -94,11 +95,12 @@ private let invite = String(repeating: "ab12", count: 16)
         #expect(OnboardingFlow.completedKey == "moments.onboarding.completed")
     }
 
-    @Test func theWelcomeOpensTheScannerOrHosting() {
-        #expect(WelcomeChoice.join.tab == .events)
-        #expect(WelcomeChoice.join.opensScanner)
-        #expect(WelcomeChoice.host.tab == .hosting)
-        #expect(!WelcomeChoice.host.opensScanner)
+    @Test func theLandingShowsFourKindsOfEventWithTheirPictures() {
+        #expect(EventKindCard.all.count == 4)
+        #expect(Set(EventKindCard.all.map(\.image)).count == 4)
+        for name in EventKindCard.all.map(\.image) + ["LandingHero"] {
+            #expect(UIImage(named: name) != nil, "\(name) is missing from the asset catalog")
+        }
     }
 
     /// The tiers hosting is sold in (migrations/0025_plans.sql); prices

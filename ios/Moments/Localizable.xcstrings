@@ -900,6 +900,16 @@
         }
       }
     },
+    "Birthdays": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anniversaires"
+          }
+        }
+      }
+    },
     "Birthdays and dinners": {
       "extractionState": "manual",
       "localizations": {
@@ -1057,6 +1067,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fermer"
+          }
+        }
+      }
+    },
+    "Company events": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Événements d'entreprise"
           }
         }
       }
@@ -1631,6 +1651,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "L'appareil de chaque invité."
+          }
+        }
+      }
+    },
+    "Every table's view of the day": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le grand jour vu de chaque table"
           }
         }
       }
@@ -2319,6 +2349,26 @@
         }
       }
     },
+    "Log in": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se connecter"
+          }
+        }
+      }
+    },
+    "Made for every celebration": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour toutes les fêtes"
+          }
+        }
+      }
+    },
     "Moderate moments": {
       "localizations": {
         "fr": {
@@ -2467,6 +2517,16 @@
         }
       }
     },
+    "My events": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mes événements"
+          }
+        }
+      }
+    },
     "New PIN": {
       "localizations": {
         "fr": {
@@ -2493,6 +2553,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nouveau visage"
+          }
+        }
+      }
+    },
+    "No events yet. Scan an event's QR code or open its link, and it shows up here.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun événement pour l'instant. Scannez le QR code d'un événement ou ouvrez son lien, et il apparaîtra ici."
           }
         }
       }
@@ -2633,6 +2703,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Activé, ^[%lld cœur](inflect: true)"
+          }
+        }
+      }
+    },
+    "One album for the whole team": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un seul album pour toute l'équipe"
           }
         }
       }
@@ -2781,6 +2861,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Autre"
+          }
+        }
+      }
+    },
+    "Parties": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soirées"
           }
         }
       }
@@ -3440,6 +3530,16 @@
         }
       }
     },
+    "See it before you host": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Essayez avant d'organiser"
+          }
+        }
+      }
+    },
     "Select": {
       "extractionState": "manual",
       "localizations": {
@@ -3972,6 +4072,16 @@
         }
       }
     },
+    "The candles, from every seat": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les bougies, vues de chaque place"
+          }
+        }
+      }
+    },
     "The deletion date has passed. Pick a later one, or turn it off.": {
       "localizations": {
         "fr": {
@@ -4063,6 +4173,16 @@
         }
       }
     },
+    "The events you joined as a guest, and the way into the next one.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les événements que vous avez rejoints en tant qu'invité, et l'accès au prochain."
+          }
+        }
+      }
+    },
     "The file is no longer on this device.": {
       "extractionState": "manual",
       "localizations": {
@@ -4145,6 +4265,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Les souvenirs préférés des invités"
+          }
+        }
+      }
+    },
+    "The night as your friends saw it": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La soirée vue par vos amis"
           }
         }
       }
@@ -5032,6 +5162,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mariage"
+          }
+        }
+      }
+    },
+    "Weddings": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mariages"
           }
         }
       }
