@@ -79,6 +79,38 @@ private func adminMoment(id: String = "m1", status: String = "approved", kind: S
         #expect(stub.requests.isEmpty)
     }
 
+    @Test func signsInWithAppleSendingTheCodeAndNonce() async throws {
+        let stub = StubTransport(status: 201, json: """
+        {"subject":"apple","expires_at":"2026-12-19 10:00:00","token":"\(hostToken)","token_type":"Bearer"}
+        """)
+        let session = try await client(stub).signInWithApple(authorizationCode: "c0de", nonce: "raw-nonce")
+        #expect(session.token == hostToken && session.subject == "apple")
+        let request = try #require(stub.requests.first)
+        #expect(request.request.method == .post && request.request.path == "/host/auth/apple")
+        #expect(request.request.headerFields[.authorization] == nil)
+        let body = try JSONSerialization.jsonObject(with: Data(try #require(request.body).utf8)) as? [String: String]
+        #expect(body == ["authorization_code": "c0de", "nonce": "raw-nonce"])
+    }
+
+    @Test(arguments: [
+        (401, "invalid_apple_credential", MomentsAPIError.invalidCredentials),
+        (429, "rate_limited", .rateLimited),
+        (503, "sign_in_unavailable", .signInUnavailable),
+        (503, "apple_unavailable", .server(status: 503, code: "apple_unavailable")),
+        (426, "client_upgrade_required", .upgradeRequired),
+        (400, "invalid_request", .invalidRequest),
+    ])
+    func mapsAppleSignInFailures(_ status: Int, _ code: String, _ expected: MomentsAPIError) async throws {
+        let stub = StubTransport(status: status, json: #"{"error":"x","code":"\#(code)"}"#)
+        await #expect(throws: expected) { _ = try await client(stub).signInWithApple(authorizationCode: "c0de", nonce: "n") }
+    }
+
+    @Test func refusesAnEmptyAppleCodeWithoutCalling() async throws {
+        let stub = StubTransport(json: "{}")
+        await #expect(throws: MomentsAPIError.invalidCredentials) { _ = try await client(stub).signInWithApple(authorizationCode: "", nonce: "n") }
+        #expect(stub.requests.isEmpty)
+    }
+
     @Test func listsEventsWithTheBearerAndSkipsUnreadableRows() async throws {
         let stub = StubTransport(json: """
         {"events":[\(adminEvent(id: "e1", slug: "party", accessMode: "private")),\(adminEvent(id: "e2", slug: "odd", accessMode: "secret"))],

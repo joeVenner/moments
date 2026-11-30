@@ -109,6 +109,8 @@ struct AppShell: View {
         .onAppear {
             cameraAccess = CameraAccess.current
             openWelcomeChoice()
+            // MOMENTS_OPEN_SIGN_IN=1 opens the sign-in sheet at launch (simulator checks).
+            if ProcessInfo.processInfo.environment["MOMENTS_OPEN_SIGN_IN"] == "1", !isHost { isShowingSignIn = true }
         }
         // Picks up expiry and a keychain that was locked at launch.
         .onChange(of: scenePhase, initial: true) {

@@ -839,6 +839,26 @@
         }
       }
     },
+    "Apple isn't answering right now. Try again in a moment.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple ne répond pas pour le moment. Réessayez dans un instant."
+          }
+        }
+      }
+    },
+    "Apple sign-in didn't complete. Try again.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La connexion avec Apple n'a pas abouti. Réessayez."
+          }
+        }
+      }
+    },
     "Archived": {
       "localizations": {
         "fr": {
@@ -3883,12 +3903,12 @@
         }
       }
     },
-    "Sign in with your event admin login to see and manage your events.": {
+    "Sign in to host your events and manage them.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connectez-vous avec l'identifiant administrateur de vos événements pour les voir et les gérer."
+            "value": "Connectez-vous pour organiser vos événements et les gérer."
           }
         }
       }
@@ -5135,6 +5155,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Envois, 14 derniers jours"
+          }
+        }
+      }
+    },
+    "Use an admin login": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utiliser un identifiant administrateur"
           }
         }
       }

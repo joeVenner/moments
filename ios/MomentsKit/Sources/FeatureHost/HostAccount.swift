@@ -29,6 +29,10 @@ public final class HostAccount {
         case appTooOld
         case offline
         case failed
+        /// Apple (or the server, checking with Apple) refused the sign-in.
+        case appleRejected
+        /// Apple didn't answer the server: nothing is wrong on this phone.
+        case appleUnavailable
     }
 
     public enum SignInOutcome: Equatable, Sendable {
@@ -88,19 +92,38 @@ public final class HostAccount {
     }
 
     public func signIn(username: String, password: String) async -> SignInOutcome {
-        guard !isSigningIn else { return .ignored }
         let username = username.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !username.isEmpty, !password.isEmpty else { return .failed(.invalidCredentials) }
+        return await signIn(failure: Self.failure(for:)) { [service] in
+            try await service.signIn(username: username, password: password)
+        }
+    }
+
+    /// Finishes a Sign in with Apple: `authorizationCode` is the one-time
+    /// code from the credential, `nonce` the raw value whose SHA-256 the
+    /// request carried.
+    public func signInWithApple(authorizationCode: String, nonce: String) async -> SignInOutcome {
+        guard !authorizationCode.isEmpty, !nonce.isEmpty else { return .failed(.appleRejected) }
+        return await signIn(failure: Self.appleFailure(for:)) { [service] in
+            try await service.signInWithApple(authorizationCode: authorizationCode, nonce: nonce)
+        }
+    }
+
+    private func signIn(
+        failure: (any Error) -> SignInFailure,
+        request: @Sendable () async throws -> HostSession
+    ) async -> SignInOutcome {
+        guard !isSigningIn else { return .ignored }
         isSigningIn = true
         defer { isSigningIn = false }
         let startedGeneration = generation
         let new: HostSession
         do {
-            new = try await service.signIn(username: username, password: password)
+            new = try await request()
         } catch is CancellationError {
             return .ignored
         } catch {
-            return .failed(Self.failure(for: error))
+            return .failed(failure(error))
         }
         guard generation == startedGeneration else {
             // Signed out while this was in flight: don't keep the new session.
@@ -176,6 +199,16 @@ public final class HostAccount {
         case .upgradeRequired: .appTooOld
         case .transport: .offline
         default: .failed
+        }
+    }
+
+    static func appleFailure(for error: any Error) -> SignInFailure {
+        switch error as? MomentsAPIError {
+        case .invalidCredentials, .invalidRequest: .appleRejected
+        case .server(status: 503, code: "apple_unavailable"): .appleUnavailable
+        // Per-IP limit, a minute long: not the 15-minute password lockout.
+        case .rateLimited, .tooManyAttempts: .failed
+        default: failure(for: error)
         }
     }
 }
