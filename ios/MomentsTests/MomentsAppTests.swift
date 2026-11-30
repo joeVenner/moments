@@ -111,6 +111,15 @@ private let invite = String(repeating: "ab12", count: 16)
         }
     }
 
+    @Test func theWelcomeStepsBetweenItsPagesAndStopsAtTheEnds() {
+        let ids = OnboardingPage.all.map(\.id)
+        #expect(OnboardingPage.page(1, from: ids[0])?.id == ids[1])
+        #expect(OnboardingPage.page(-1, from: ids[2])?.id == ids[1])
+        #expect(OnboardingPage.page(-1, from: ids[0]) == nil)
+        #expect(OnboardingPage.page(1, from: ids[2]) == nil)
+        #expect(OnboardingPage.page(1, from: "missing") == nil)
+    }
+
     /// The tiers hosting is sold in (migrations/0025_plans.sql); prices
     /// come from StoreKit, not from here.
     @Test func theWelcomeListsTheHostingTiers() {

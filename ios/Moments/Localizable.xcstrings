@@ -2905,6 +2905,16 @@
         }
       }
     },
+    "Page": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page"
+          }
+        }
+      }
+    },
     "Page %lld of %lld": {
       "localizations": {
         "fr": {

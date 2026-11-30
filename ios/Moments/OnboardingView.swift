@@ -53,6 +53,13 @@ struct OnboardingPage: Identifiable {
     let detail: LocalizedStringResource
     var id: String { image }
 
+    /// The page `offset` away from the one with `id` (1: next, -1: back);
+    /// nil at either end.
+    static func page(_ offset: Int, from id: String) -> OnboardingPage? {
+        guard let index = all.firstIndex(where: { $0.id == id }), all.indices.contains(index + offset) else { return nil }
+        return all[index + offset]
+    }
+
     static let all = [
         OnboardingPage(
             image: "OnboardingScan", title: "Scan and you're in",
@@ -72,7 +79,7 @@ struct OnboardingPage: Identifiable {
 /// The first launch: three pictures that say what Moments is, then join or
 /// host. Skippable from every page.
 struct OnboardingView: View {
-    /// nil: "Not now" or "Skip".
+    /// nil: "Skip".
     let onFinish: (WelcomeChoice?) -> Void
 
     @State private var page = OnboardingPage.all[0].id
@@ -95,25 +102,37 @@ struct OnboardingView: View {
                 .buttonStyle(.plain)
                 .font(MomentsFont.body())
                 .foregroundStyle(MomentsColor.text)
-                .frame(minWidth: Radius.minimumTapTarget, minHeight: Radius.minimumTapTarget)
-                .contentShape(Rectangle())
                 .padding(.horizontal, Spacing.md)
+                .frame(minWidth: Radius.minimumTapTarget, minHeight: Radius.minimumTapTarget)
+                // Readable over any part of a picture.
+                .background(MomentsColor.surface.opacity(0.75), in: Capsule())
+                .overlay(Capsule().strokeBorder(MomentsColor.border))
+                .contentShape(Capsule())
+                .padding(.horizontal, Spacing.md)
+                .padding(.top, Spacing.xs)
+                // Offered first, not after the last page's buttons.
+                .accessibilitySortPriority(1)
         }
         .background(MomentsColor.background.ignoresSafeArea())
     }
 
+    /// The same height on every page (the second button keeps its place,
+    /// unseen, until the last one), so the pictures never resize mid-swipe.
     private var footer: some View {
         VStack(spacing: Spacing.md) {
             dots
             if isLastPage {
                 Button("Join an event") { onFinish(.join) }
                     .buttonStyle(.momentsPrimary)
-                Button("Host an event") { onFinish(.host) }
-                    .buttonStyle(.momentsSecondary)
             } else {
-                Button("Next", action: next)
+                Button("Next") { step(1) }
                     .buttonStyle(.momentsPrimary)
             }
+            Button("Host an event") { onFinish(.host) }
+                .buttonStyle(.momentsSecondary)
+                .opacity(isLastPage ? 1 : 0)
+                .allowsHitTesting(isLastPage)
+                .accessibilityHidden(!isLastPage)
         }
         .padding(.horizontal, Spacing.lg)
         .padding(.vertical, Spacing.md)
@@ -121,7 +140,8 @@ struct OnboardingView: View {
         .frame(maxWidth: .infinity)
     }
 
-    /// Which page is showing; one VoiceOver stop that says it in words.
+    /// Which page is showing. For VoiceOver it is one adjustable stop:
+    /// swipe up or down to change page (the only way back to a page).
     private var dots: some View {
         let index = OnboardingPage.all.firstIndex { $0.id == page } ?? 0
         return HStack(spacing: Spacing.xs) {
@@ -132,16 +152,20 @@ struct OnboardingView: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Page \(index + 1) of \(OnboardingPage.all.count)"))
+        .accessibilityLabel(Text("Page"))
+        .accessibilityValue(Text("Page \(index + 1) of \(OnboardingPage.all.count)"))
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: step(1)
+            case .decrement: step(-1)
+            @unknown default: break
+            }
+        }
     }
 
-    private func next() {
-        guard let index = OnboardingPage.all.firstIndex(where: { $0.id == page }),
-              OnboardingPage.all.indices.contains(index + 1)
-        else { return }
-        withAnimation(Motion.animation(Motion.standard, reduceMotion: reduceMotion)) {
-            page = OnboardingPage.all[index + 1].id
-        }
+    private func step(_ offset: Int) {
+        guard let target = OnboardingPage.page(offset, from: page) else { return }
+        withAnimation(Motion.animation(Motion.standard, reduceMotion: reduceMotion)) { page = target.id }
     }
 }
 
@@ -151,21 +175,28 @@ private struct OnboardingPageView: View {
     let page: OnboardingPage
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.sm) {
-            Spacer(minLength: 0)
-            Text(page.title)
-                .font(MomentsFont.display(.largeTitle))
-                .foregroundStyle(MomentsColor.text)
-                .accessibilityAddTraits(.isHeader)
-            Text(page.detail)
-                .font(MomentsFont.body())
-                .foregroundStyle(MomentsColor.textMuted)
+        // Scrolls only when the words don't fit (the largest text sizes);
+        // otherwise they sit at the bottom of the picture.
+        GeometryReader { geometry in
+            ScrollView {
+                VStack(alignment: .leading, spacing: Spacing.sm) {
+                    Text(page.title)
+                        .font(MomentsFont.display(.largeTitle))
+                        .foregroundStyle(MomentsColor.text)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(page.detail)
+                        .font(MomentsFont.body())
+                        .foregroundStyle(MomentsColor.textMuted)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 600, alignment: .leading)
+                .padding(.horizontal, Spacing.lg)
+                .padding(.bottom, Spacing.lg)
+                .frame(maxWidth: .infinity, minHeight: geometry.size.height, alignment: .bottom)
+                .accessibilityElement(children: .combine)
+            }
+            .scrollBounceBehavior(.basedOnSize)
         }
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: 600, maxHeight: .infinity, alignment: .bottomLeading)
-        .padding(.horizontal, Spacing.lg)
-        .padding(.bottom, Spacing.lg)
-        .frame(maxWidth: .infinity)
         .background {
             Image(decorative: page.image)
                 .resizable()
@@ -185,7 +216,6 @@ private struct OnboardingPageView: View {
                 }
                 .ignoresSafeArea(edges: .top)
         }
-        .accessibilityElement(children: .combine)
     }
 }
 
