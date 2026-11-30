@@ -14,13 +14,20 @@ import UploadEngine
 final class DemoEvent {
     let join: JoinModel
     let dependencies: GuestDependencies
-    private let uploads: DemoUploads?
+    /// Nil when the staging folder couldn't be made: the demo is then
+    /// look-only (no share button).
+    let uploads: DemoUploads?
     private let stagingRoot: URL?
-    private static let logger = Logger(subsystem: "moments", category: "demo")
+    private nonisolated static let logger = Logger(subsystem: "moments", category: "demo")
     /// Staging folders are `tmp/DemoEvent-<UUID>`.
     private nonisolated static let folderPrefix = "DemoEvent-"
 
-    init(fileManager: FileManager = .default, resources: URL? = Bundle.main.resourceURL) {
+    /// `pace` and `temporaryDirectory` are for tests: no waiting, and a
+    /// folder of their own.
+    init(
+        pace: DemoUploads.Pace = DemoUploads.Pace(), temporaryDirectory: URL = FileManager.default.temporaryDirectory,
+        fileManager: FileManager = .default, resources: URL? = Bundle.main.resourceURL
+    ) {
         let service = DemoEventService()
         // The visitor is already a guest: the demo opens on the feed.
         let store = InMemoryEventCredentialStore([
@@ -29,11 +36,11 @@ final class DemoEvent {
                 participantID: DemoContent.visitorID, nickname: DemoContent.visitorName
             ),
         ])
-        let root = fileManager.temporaryDirectory.appending(path: Self.folderPrefix + UUID().uuidString, directoryHint: .isDirectory)
+        let root = temporaryDirectory.appending(path: Self.folderPrefix + UUID().uuidString, directoryHint: .isDirectory)
         let staging = try? StagingArea.prepared(root: root, fileManager: fileManager)
         if staging == nil { Self.logger.error("demo staging folder not created") }
         let media = DemoMedia(resources: resources ?? root, stagingRoot: root)
-        let uploads = staging.map { _ in DemoUploads(service: service, stagingRoot: root) }
+        let uploads = staging.map { _ in DemoUploads(service: service, stagingRoot: root, pace: pace) }
         var uploadDependencies: UploadDependencies?
         if let staging, let uploads {
             uploadDependencies = UploadDependencies(
@@ -50,13 +57,21 @@ final class DemoEvent {
     }
 
     /// The demo closed: stop the played uploads and delete what the visitor
-    /// picked (their photos never leave this folder).
-    func end() {
+    /// picked (their photos never leave this folder). The task ends once
+    /// the folder is gone.
+    @discardableResult
+    func end() -> Task<Void, Never> {
         let uploads = uploads
         let root = stagingRoot
-        Task.detached(priority: .utility) {
+        return Task.detached(priority: .utility) {
             await uploads?.end()
-            if let root { try? FileManager.default.removeItem(at: root) }
+            guard let root else { return }
+            do {
+                try FileManager.default.removeItem(at: root)
+            } catch {
+                // Left for the sweep at the next launch (`clearLeftovers`).
+                Self.logger.error("demo staging folder not deleted: \(String(describing: error), privacy: .public)")
+            }
         }
     }
 
@@ -93,12 +108,18 @@ final class DemoEvent {
     }
     #endif
 
-    /// Folders left by a demo the app was closed in. Call once at launch.
-    nonisolated static func clearLeftovers(fileManager: FileManager = .default) {
-        let temporary = fileManager.temporaryDirectory
-        guard let names = try? fileManager.contentsOfDirectory(atPath: temporary.path(percentEncoded: false)) else { return }
+    /// Folders left by a demo the app was closed in (they hold the photos
+    /// the visitor picked). Call once at launch, before a demo can open.
+    nonisolated static func clearLeftovers(
+        in directory: URL = FileManager.default.temporaryDirectory, fileManager: FileManager = .default
+    ) {
+        guard let names = try? fileManager.contentsOfDirectory(atPath: directory.path(percentEncoded: false)) else { return }
         for name in names where name.hasPrefix(folderPrefix) {
-            try? fileManager.removeItem(at: temporary.appending(path: name))
+            do {
+                try fileManager.removeItem(at: directory.appending(path: name))
+            } catch {
+                logger.error("leftover demo folder not deleted: \(String(describing: error), privacy: .public)")
+            }
         }
     }
 

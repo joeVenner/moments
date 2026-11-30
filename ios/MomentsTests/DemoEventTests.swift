@@ -3,6 +3,7 @@ import AVFoundation
 import CredentialStore
 import FeatureGuest
 import Foundation
+@testable import MediaPipeline
 import MomentsAPI
 import MomentsDomain
 import Testing
@@ -308,9 +309,22 @@ private func stagedUpload(id: UUID = UUID(), in root: URL, type: String = "image
 }
 
 @Suite @MainActor struct DemoEventTests {
+    private let fast = DemoUploads.Pace(photoParts: 2, videoParts: 2, step: .zero, finishing: .zero, wait: { _ in await Task.yield() })
+
+    /// A demo in a folder of its own, so tests never see each other's files.
+    private func makeDemo() throws -> (demo: DemoEvent, folder: URL) {
+        let folder = try temporaryFolder()
+        return (DemoEvent(pace: fast, temporaryDirectory: folder), folder)
+    }
+
+    /// The visitor's newest moment, as the feed gives it.
+    private func visitorMoment(in demo: DemoEvent) async throws -> Moment {
+        let page = try await demo.dependencies.service.feedPage(slug: slug, before: nil, limit: nil, credentials: visitor)
+        return try #require(page.moments.first { $0.uploaderID == DemoContent.visitorID })
+    }
+
     @Test func theDemoOpensStraightOnTheFeedAsAGuest() async throws {
-        let demo = DemoEvent()
-        defer { demo.end() }
+        let (demo, _) = try makeDemo()
         await demo.join.start()
         guard case let .joined(event, participant) = demo.join.phase else {
             Issue.record("the demo did not join: \(demo.join.phase)")
@@ -322,14 +336,94 @@ private func stagedUpload(id: UUID = UUID(), in root: URL, type: String = "image
         #expect(demo.dependencies.uploads?.notice != nil)
         // Its own store: nothing of the demo is in the app's.
         #expect(try AppEnvironment.inMemory().credentials.credentials(for: DemoContent.slug) == nil)
+        await demo.end().value
+    }
+
+    /// The whole way a picked photo goes: the real importer and share
+    /// screen model, the demo's queue, its feed, and back out of its fetcher.
+    @Test func aPickedPhotoIsSharedShownAndNeverLeavesTheDemoFolder() async throws {
+        let (demo, folder) = try makeDemo()
+        let uploads = try #require(demo.dependencies.uploads)
+        let original = try #require(Bundle.main.url(forResource: "demo-photo-01", withExtension: "jpg"))
+        let picked = try PickedMedia.adopt(original, kind: .photo, into: folder.appending(path: "inbox", directoryHint: .isDirectory))
+        let model = UploadModel(
+            eventSlug: slug, staging: uploads.staging, importer: uploads.importer, submitter: uploads.submitter
+        )
+        model.add([{ picked }])
+        for _ in 0..<400 where model.isPreparing { try await Task.sleep(for: .milliseconds(25)) }
+        guard let item = model.items.first, case let .ready(prepared) = item.state else {
+            Issue.record("the photo was not prepared: \(String(describing: model.items.first?.state))")
+            return
+        }
+        model.caption = "Ours"
+        await model.share()
+        #expect(model.shareProblem == nil)
+        await demo.uploads?.waitUntilIdle()
+
+        let moment = try await visitorMoment(in: demo)
+        #expect(moment.caption == "Ours")
+        #expect(moment.pointsAwarded == 1)
+        #expect(moment.media.kind == .image)
+        #expect((moment.media.width ?? 0) > 0)
+        // Both of its images come back out of the demo's fetcher, from the
+        // staging folder under the demo's own folder.
+        let fetcher = demo.dependencies.mediaFetcher
+        let full = try await fetcher.data(for: try #require(URL(string: moment.media.url)), accessGrant: nil)
+        let thumbText: String = try #require(moment.media.thumbURL)
+        let thumb = try await fetcher.data(for: try #require(URL(string: thumbText)), accessGrant: nil)
+        #expect(full.count > thumb.count)
+        #expect(thumb.count > 500)
+        let staged = uploads.staging.folder(for: item.id)
+        #expect(staged.path(percentEncoded: false).hasPrefix(folder.path(percentEncoded: false)))
+        #expect(try Data(contentsOf: staged.appending(path: prepared.name)) == full)
+        // The picked original (it carries location data) is gone once prepared.
+        #expect(!FileManager.default.fileExists(atPath: picked.url.path(percentEncoded: false)))
+
+        // Closing the demo deletes what was picked.
+        await demo.end().value
+        #expect(!FileManager.default.fileExists(atPath: staged.path(percentEncoded: false)))
+        let left = try FileManager.default.contentsOfDirectory(atPath: folder.path(percentEncoded: false))
+        #expect(!left.contains { $0.hasPrefix("DemoEvent-") })
+    }
+
+    @Test func aPickedVideoPlaysFromItsStagedFile() async throws {
+        let (demo, _) = try makeDemo()
+        let uploads = try #require(demo.dependencies.uploads)
+        let id = UUID()
+        let itemFolder = uploads.staging.folder(for: id)
+        try FileManager.default.createDirectory(at: itemFolder, withIntermediateDirectories: true)
+        let clip = try #require(Bundle.main.url(forResource: "demo-video-02", withExtension: "mp4"))
+        try FileManager.default.copyItem(at: clip, to: itemFolder.appending(path: "video.mp4"))
+        let file = try #require(QueuedUpload.StagedFile(
+            relativePath: StagingArea.relativePath(for: id, name: "video.mp4"), size: 1000, contentType: "video/mp4"
+        ))
+        let upload = QueuedUpload(id: id, eventSlug: slug, file: file, caption: nil, createdAt: Date())
+        #expect(await uploads.submitter.submit(upload) == .accepted)
+        await demo.uploads?.waitUntilIdle()
+
+        let moment = try await visitorMoment(in: demo)
+        #expect(moment.pointsAwarded == 3)
+        let playback: String = try #require(moment.media.playbackURL)
+        let remote = try #require(URL(string: playback))
+        let local = try #require(demo.dependencies.mediaFetcher.localFile(for: remote))
+        #expect(local.path(percentEncoded: false) == itemFolder.appending(path: "video.mp4").path(percentEncoded: false))
+        #expect(try await AVURLAsset(url: local).load(.isPlayable))
+        await demo.end().value
+        // Gone with the demo: the viewer falls back to the URL, which can't resolve.
+        #expect(demo.dependencies.mediaFetcher.localFile(for: remote) == nil)
     }
 
     @Test func leftoverDemoFoldersAreRemovedAtLaunch() throws {
-        let leftover = FileManager.default.temporaryDirectory.appending(path: "DemoEvent-\(UUID().uuidString)", directoryHint: .isDirectory)
+        let folder = try temporaryFolder()
+        let leftover = folder.appending(path: "DemoEvent-\(UUID().uuidString)", directoryHint: .isDirectory)
+        let other = folder.appending(path: "Other", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: leftover, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: other, withIntermediateDirectories: true)
         try Data("photo".utf8).write(to: leftover.appending(path: "photo.jpg"))
-        DemoEvent.clearLeftovers()
+        DemoEvent.clearLeftovers(in: folder)
         #expect(!FileManager.default.fileExists(atPath: leftover.path(percentEncoded: false)))
+        // Only the demo's own folders.
+        #expect(FileManager.default.fileExists(atPath: other.path(percentEncoded: false)))
     }
 
     @Test func theDemoOpensFromNavigationAndClosesHome() {

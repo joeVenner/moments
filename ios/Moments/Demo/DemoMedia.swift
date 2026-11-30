@@ -56,9 +56,14 @@ struct DemoMedia: Sendable {
     func fetcher(identity: ClientIdentity = .fromBundle()) throws -> MediaFetcher {
         try MediaFetcher(baseURL: Self.origin, identity: identity, load: { request, maxBytes in
             guard let url = request.url, let file = file(for: url),
-                  let size = (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize, size <= maxBytes,
-                  let data = try? Data(contentsOf: file, options: .mappedIfSafe)
+                  let size = (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize
             else { return (Data(), Self.response(for: request.url, status: 404)) }
+            // As a server would for a body past the caller's limit; the
+            // importer keeps photos far below it.
+            guard size <= maxBytes else { return (Data(), Self.response(for: url, status: 413)) }
+            guard let data = try? Data(contentsOf: file, options: .mappedIfSafe) else {
+                return (Data(), Self.response(for: url, status: 404))
+            }
             return (data, Self.response(for: url, status: 200))
         }, localFiles: { url in
             guard let file = file(for: url), FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) else { return nil }

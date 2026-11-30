@@ -10,8 +10,9 @@ All stock photos and videos below come from [Pexels](https://www.pexels.com)
 under the [Pexels licence](https://www.pexels.com/license/): free to use,
 attribution not required, modification allowed. The licence does not allow
 selling unaltered copies or implying that the people shown endorse a product,
-so the demo is labelled as a demo on every screen and the files are not offered
-on their own.
+so the event is named "(demo)", its screen carries a "Demo event" line, and the
+files are not offered on their own. The people in them are strangers shown
+under made-up names: replace a photo if that ever becomes a concern.
 
 The files were resized (photos to 1400 px on the long edge with a 480 px
 thumbnail; videos to 540x960, at most 6 s, no audio) and their metadata was
