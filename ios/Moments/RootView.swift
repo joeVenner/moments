@@ -11,6 +11,8 @@ struct RootView: View {
     let navigation: AppNavigation
     let environment: AppEnvironment
     @State private var joinModel: JoinModel?
+    /// The open demo event; built when opened, deleted when left.
+    @State private var demo: DemoEvent?
     @State private var myEvents: MyEventsModel
     @AppStorage(OnboardingFlow.completedKey) private var hasOnboarded = false
     /// What the welcome asked to open, for the home screen it hands over to.
@@ -35,6 +37,9 @@ struct RootView: View {
                 }
                 // A new model per open restarts the flow cleanly.
                 .id(joinModel.id)
+            } else if let demo {
+                DemoEventScreen(demo: demo) { navigation.goHome() }
+                    .id(ObjectIdentifier(demo))
             } else if OnboardingFlow.shouldShow(completed: hasOnboarded, isShowingEvent: false) {
                 OnboardingView { choice in
                     welcomeChoice = choice
@@ -63,6 +68,13 @@ struct RootView: View {
             if let link = ProcessInfo.processInfo.environment["MOMENTS_OPEN_URL"], let url = URL(string: link) {
                 navigation.handle(url)
             }
+            // MOMENTS_OPEN_DEMO=1 opens the demo event at launch.
+            if ProcessInfo.processInfo.environment["MOMENTS_OPEN_DEMO"] == "1" { navigation.openDemo() }
+            // MOMENTS_DEMO_SHARE=<n> then plays n uploads in it, a few seconds in.
+            if let count = ProcessInfo.processInfo.environment["MOMENTS_DEMO_SHARE"].flatMap(Int.init) {
+                try? await Task.sleep(for: .seconds(4))
+                await demo?.shareSamples(count)
+            }
         }
         #endif
     }
@@ -75,10 +87,21 @@ struct RootView: View {
     private func showDestination() {
         // Last chance to keep a one-time guest token the keychain refused.
         if let joinModel, joinModel.hasUnsavedIdentity { joinModel.retrySaving() }
-        guard case let .event(slug) = navigation.destination else { return joinModel = nil }
-        // Arriving by an event link skips the pages: the guest came to join.
-        hasOnboarded = true
-        joinModel = makeJoinModel(slug: slug, invite: navigation.takeInvite(for: slug))
+        if navigation.destination != .demo, let demo {
+            demo.end()
+            self.demo = nil
+        }
+        switch navigation.destination {
+        case let .event(slug):
+            // Arriving by an event link skips the pages: the guest came to join.
+            hasOnboarded = true
+            joinModel = makeJoinModel(slug: slug, invite: navigation.takeInvite(for: slug))
+        case .demo:
+            joinModel = nil
+            if demo == nil { demo = DemoEvent() }
+        case .slideshow, nil:
+            joinModel = nil
+        }
     }
 
     private func makeJoinModel(slug: EventSlug, invite: InviteToken?) -> JoinModel {

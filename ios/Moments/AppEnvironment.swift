@@ -54,6 +54,7 @@ struct AppEnvironment {
         // Before any screen can open the photo picker: picked originals
         // (with their location data) left by an earlier run go.
         GuestUploadsLaunch.clearLeftovers()
+        DemoEvent.clearLeftovers()
         let client = makeClient()
         // The app-hosted test run launches the app too: no real queue there.
         let isHostingTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil

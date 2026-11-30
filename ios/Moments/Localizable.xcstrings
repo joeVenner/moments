@@ -869,6 +869,16 @@
         }
       }
     },
+    "Before everyone arrived": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avant l'arrivée des invités"
+          }
+        }
+      }
+    },
     "Big weddings and parties": {
       "extractionState": "manual",
       "localizations": {
@@ -994,6 +1004,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vérifiez votre connexion et réessayez."
+          }
+        }
+      }
+    },
+    "Cheers to John & Sarah": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À la santé de John & Sarah"
           }
         }
       }
@@ -1366,6 +1386,16 @@
         }
       }
     },
+    "Demo event. Nothing you share leaves this phone.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Événement de démonstration. Rien de ce que vous partagez ne quitte ce téléphone."
+          }
+        }
+      }
+    },
     "Description": {
       "localizations": {
         "fr": {
@@ -1402,6 +1432,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Détails indisponibles pour le moment"
+          }
+        }
+      }
+    },
+    "Dinner under the lights": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dîner sous les lumières"
           }
         }
       }
@@ -1616,6 +1656,16 @@
         }
       }
     },
+    "First dance": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Première danse"
+          }
+        }
+      }
+    },
     "For private events. It skips the PIN, so share it only with your guests.": {
       "localizations": {
         "fr": {
@@ -1654,6 +1704,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Remise de diplôme"
+          }
+        }
+      }
+    },
+    "Guest": {
+      "comment": "The visitor's guest name in the demo event.",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invité"
           }
         }
       }
@@ -2061,6 +2122,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ses moments ne sont pas visibles pour le moment."
+          }
+        }
+      }
+    },
+    "John & Sarah (demo)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "John & Sarah (démo)"
           }
         }
       }
@@ -2605,6 +2676,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ouvrir Réglages"
+          }
+        }
+      }
+    },
+    "Open a sample wedding, heart a few moments and try sharing. Nothing leaves your phone.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrez un mariage d'exemple, aimez quelques souvenirs et essayez de partager. Rien ne quitte votre téléphone."
           }
         }
       }
@@ -3673,6 +3754,16 @@
         }
       }
     },
+    "Sparkler send-off": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sortie aux cierges magiques"
+          }
+        }
+      }
+    },
     "Starts %@": {
       "localizations": {
         "fr": {
@@ -3857,6 +3948,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le code PIN doit contenir de %lld à %lld caractères."
+          }
+        }
+      }
+    },
+    "The bouquet": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le bouquet"
+          }
+        }
+      }
+    },
+    "The cake!": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le gâteau !"
           }
         }
       }
@@ -4132,6 +4243,16 @@
         }
       }
     },
+    "They can't stop smiling": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ils n'arrêtent pas de sourire"
+          }
+        }
+      }
+    },
     "They're removed for everyone, files included. This can't be undone.": {
       "extractionState": "manual",
       "localizations": {
@@ -4245,6 +4366,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ce lien d'invitation n'est plus valide. Saisissez plutôt le code de l'événement."
+          }
+        }
+      }
+    },
+    "This is a demo. Your photos and videos stay on this phone: nothing is uploaded.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ceci est une démo. Vos photos et vidéos restent sur ce téléphone : rien n'est envoyé."
           }
         }
       }
@@ -4428,6 +4559,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trop de demandes en ce moment. Réessayez dans une minute."
+          }
+        }
+      }
+    },
+    "Try a sample event": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Essayez un événement d'exemple"
           }
         }
       }
