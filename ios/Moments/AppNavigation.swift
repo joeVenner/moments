@@ -12,6 +12,8 @@ final class AppNavigation {
     enum Destination: Hashable {
         case event(EventSlug)
         case slideshow(EventSlug)
+        /// The sample event from the landing.
+        case demo
     }
 
     private(set) var destination: Destination?
@@ -66,6 +68,14 @@ final class AppNavigation {
         pendingInvite = nil
         lastLink = nil
         destination = .event(slug)
+        openCount += 1
+    }
+
+    /// The sample event: no link, no invite, nothing joined.
+    func openDemo() {
+        pendingInvite = nil
+        lastLink = nil
+        destination = .demo
         openCount += 1
     }
 

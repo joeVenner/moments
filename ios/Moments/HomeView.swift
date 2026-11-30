@@ -52,6 +52,7 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: Spacing.lg) {
             hero
             actions
+            DemoEventCard(action: navigation.openDemo)
             if !myEvents.entries.isEmpty {
                 // The list carries its own "Your events" heading.
                 MyEventsList(entries: myEvents.entries, open: navigation.open)

@@ -13,17 +13,21 @@ public struct UploadDependencies: Sendable {
     public let progress: (any UploadProgressSource)?
     /// Closes an event's uploads while the guest leaves it; nil: none.
     public let leaving: LeavingUploads?
+    /// Shown above the Share button (the demo event says nothing is sent).
+    public let notice: LocalizedStringResource?
 
     public init(
         staging: StagingArea, submitter: any UploadSubmitting, importer: any MediaImporting = LiveMediaImporter(),
         progress: (any UploadProgressSource)? = nil,
-        leaving: LeavingUploads? = nil
+        leaving: LeavingUploads? = nil,
+        notice: LocalizedStringResource? = nil
     ) {
         self.staging = staging
         self.submitter = submitter
         self.importer = importer
         self.progress = progress
         self.leaving = leaving
+        self.notice = notice
     }
 }
 

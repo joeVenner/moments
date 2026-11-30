@@ -67,3 +67,36 @@ private func fetcher(status: Int = 200, body: Data = Data("img".utf8), recorder:
         }
     }
 }
+
+@Suite struct MediaFetcherLocalFileTests {
+    private let identity = ClientIdentity(version: "1.0", build: "7")
+    private let file = URL(filePath: "/tmp/clip.mp4")
+
+    @Test func aLocalFileStandsInOnlyForOurOwnOrigin() throws {
+        let fetcher = try MediaFetcher(baseURL: URL(string: "https://demo.moments.invalid")!, identity: identity, localFiles: { [file] _ in file })
+        #expect(fetcher.localFile(for: URL(string: "https://demo.moments.invalid/media/clip.mp4")!) == file)
+        #expect(fetcher.localFile(for: URL(string: "https://moments-hq.com/media/clip.mp4")!) == nil)
+        #expect(fetcher.localFile(for: URL(string: "http://demo.moments.invalid/media/clip.mp4")!) == nil)
+    }
+
+    @Test func aFetcherWithoutLocalFilesHasNone() throws {
+        let fetcher = try MediaFetcher(baseURL: URL(string: "https://moments-hq.com")!, identity: identity)
+        let url = URL(string: "https://moments-hq.com/media/clip.mp4")!
+        #expect(fetcher.localFile(for: url) == nil)
+        // A real event's video plays from its URL.
+        #expect(fetcher.playableURL(for: url) == url)
+    }
+
+    @Test func aLocallyServedOriginNeverPlaysFromTheNetwork() throws {
+        let known = URL(string: "https://demo.moments.invalid/media/clip.mp4")!
+        let fetcher = try MediaFetcher(
+            baseURL: URL(string: "https://demo.moments.invalid")!, identity: identity,
+            localFiles: { [file] url in url == known ? file : nil }
+        )
+        #expect(fetcher.playableURL(for: known) == file)
+        // A missing file is nothing to play, not a request.
+        #expect(fetcher.playableURL(for: URL(string: "https://demo.moments.invalid/media/gone.mp4")!) == nil)
+        let elsewhere = URL(string: "https://customer-abc.cloudflarestream.com/v/manifest.m3u8")!
+        #expect(fetcher.playableURL(for: elsewhere) == elsewhere)
+    }
+}

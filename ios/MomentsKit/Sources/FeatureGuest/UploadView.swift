@@ -11,12 +11,15 @@ public struct UploadView: View {
     @Bindable var model: UploadModel
     /// Called after a batch is queued (the sheet closes right after).
     let onShared: () -> Void
+    /// Shown above the Share button; nil: nothing.
+    let notice: LocalizedStringResource?
     @State private var selection: [PhotosPickerItem] = []
     @ScaledMetric private var tileSize: CGFloat = 100
     @Environment(\.dismiss) private var dismiss
 
-    public init(model: UploadModel, onShared: @escaping () -> Void = {}) {
+    public init(model: UploadModel, notice: LocalizedStringResource? = nil, onShared: @escaping () -> Void = {}) {
         self.model = model
+        self.notice = notice
         self.onShared = onShared
     }
 
@@ -43,6 +46,16 @@ public struct UploadView: View {
                         Text(shareMessage(problem))
                             .font(MomentsFont.body(.footnote))
                             .foregroundStyle(MomentsColor.text)
+                    }
+                    if let notice {
+                        Label { Text(notice) } icon: { Image(systemName: "info.circle") }
+                            .font(MomentsFont.body(.footnote))
+                            .foregroundStyle(MomentsColor.text)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(Spacing.sm)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(MomentsColor.surface, in: RoundedRectangle(cornerRadius: Radius.control))
+                            .overlay(RoundedRectangle(cornerRadius: Radius.control).stroke(MomentsColor.border))
                     }
                     Button(action: share) {
                         if model.isSharing {

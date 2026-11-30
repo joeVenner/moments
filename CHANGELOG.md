@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- iOS: a sample event, "John & Sarah (demo)", opens from the home screen: a wedding with photos, videos, hearts and a leaderboard on the real event screens. Sharing in it plays the upload (progress bars, points, a climb on the leaderboard) but nothing leaves the phone, and the picked photos are deleted when the demo closes.
 - iOS: the event screen opens on a banner (the cover photo, or a scene in the event type's colours) with the event's name, then its moments and guests counts.
 - iOS: the Events tab is now the app's landing: what Moments is, Scan and Host buttons, your events, a link box and how it works.
 - iOS: after sharing, the uploads list opens with each item's live progress, and a progress strip stays above the feed while uploads run.
@@ -169,6 +170,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Admin privacy controls warn that saving a new PIN signs every guest out and replaces the invitation link.
 
 ### Changed
+- iOS: when a batch of uploads finishes, the event screen shows the new moments and points right away instead of at the next refresh.
 - iOS: build number raised to 2 for the second TestFlight upload.
 - Server: a hosting plan that points at a product without a guest limit is now logged as `product_guest_cap_missing` with the product id before the app API answers 500, so the data bug is easy to find.
 - iOS Hosting screen: the plan card loads at the same time as the events instead of after them.
