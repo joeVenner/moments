@@ -1,4 +1,5 @@
 import { APPLE_TEAM_ID, APP_BUNDLE_ID } from "./appleApp";
+import { AppleKeyError, base64Url, fromBase64Url, signAppleJwt, unverifiedClaims } from "./appleJwt";
 import { timingSafeEqual } from "./eventAccess";
 
 /**
@@ -73,86 +74,29 @@ export function isAppleSignInConfigured(env: AppleSignInEnv): boolean {
   );
 }
 
-function base64Url(bytes: Uint8Array): string {
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
-function fromBase64Url(value: string): Uint8Array | null {
-  if (!/^[A-Za-z0-9_-]*$/.test(value)) return null;
-  try {
-    const padded = value.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (value.length % 4)) % 4);
-    return Uint8Array.from(atob(padded), (char) => char.charCodeAt(0));
-  } catch {
-    return null;
-  }
-}
-
 function toHex(buffer: ArrayBuffer): string {
   return Array.from(new Uint8Array(buffer), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-/**
- * A `.p8` file's key. Accepts the PEM as pasted into `wrangler secret put`,
- * with real line breaks or the two characters `\n`.
- */
-async function importPrivateKey(pem: string): Promise<CryptoKey> {
-  const body = pem
-    .replace(/\\n/g, "\n")
-    .replace(/-----(BEGIN|END) PRIVATE KEY-----/g, "")
-    .replace(/\s+/g, "");
-  const der = Uint8Array.from(atob(body), (char) => char.charCodeAt(0));
-  return crypto.subtle.importKey("pkcs8", der, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
-}
-
-/**
- * The short-lived ES256 JWT Apple wants as `client_secret`. WebCrypto's
- * ECDSA signature is already the raw r||s form a JWS carries.
- */
+/** The short-lived ES256 JWT Apple wants as `client_secret`. */
 export async function appleClientSecret(env: AppleSignInEnv, now: Date): Promise<string> {
   if (!env.APPLE_SIWA_KEY_ID || !env.APPLE_SIWA_PRIVATE_KEY) throw new AppleSignInError("misconfigured", "no signing key");
   const issuedAt = Math.floor(now.getTime() / 1000);
-  const header = base64Url(encoder.encode(JSON.stringify({ alg: "ES256", kid: env.APPLE_SIWA_KEY_ID })));
-  const claims = base64Url(
-    encoder.encode(
-      JSON.stringify({
-        iss: APPLE_TEAM_ID,
-        iat: issuedAt,
-        exp: issuedAt + CLIENT_SECRET_TTL_SECONDS,
-        aud: APPLE_ISSUER,
-        sub: APP_BUNDLE_ID,
-      })
-    )
-  );
-  let key: CryptoKey;
   try {
-    key = await importPrivateKey(env.APPLE_SIWA_PRIVATE_KEY);
-  } catch {
-    // Never the key material, not even its length.
-    throw new AppleSignInError("misconfigured", "the signing key can't be read");
+    return await signAppleJwt(
+      env.APPLE_SIWA_PRIVATE_KEY,
+      { kid: env.APPLE_SIWA_KEY_ID },
+      { iss: APPLE_TEAM_ID, iat: issuedAt, exp: issuedAt + CLIENT_SECRET_TTL_SECONDS, aud: APPLE_ISSUER, sub: APP_BUNDLE_ID }
+    );
+  } catch (error) {
+    if (error instanceof AppleKeyError) throw new AppleSignInError("misconfigured", "the signing key can't be read");
+    throw error;
   }
-  const signature = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, encoder.encode(`${header}.${claims}`));
-  return `${header}.${claims}.${base64Url(new Uint8Array(signature))}`;
 }
 
 /** What the app passes to Apple as the request's nonce: the SHA-256 of its raw nonce, in hex. */
 export async function hashedNonce(rawNonce: string): Promise<string> {
   return toHex(await crypto.subtle.digest("SHA-256", encoder.encode(rawNonce)));
-}
-
-function tokenClaims(idToken: unknown): Record<string, unknown> | null {
-  if (typeof idToken !== "string") return null;
-  const parts = idToken.split(".");
-  if (parts.length !== 3) return null;
-  const bytes = fromBase64Url(parts[1]);
-  if (!bytes) return null;
-  try {
-    const parsed: unknown = JSON.parse(decoder.decode(bytes));
-    return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : null;
-  } catch {
-    return null;
-  }
 }
 
 /**
@@ -162,7 +106,7 @@ function tokenClaims(idToken: unknown): Record<string, unknown> | null {
  * answer to our own authenticated request.
  */
 async function identityFromIdToken(idToken: unknown, rawNonce: string, now: Date): Promise<string> {
-  const claims = tokenClaims(idToken);
+  const claims = unverifiedClaims(idToken);
   if (!claims) throw new AppleSignInError("apple_unavailable", "no identity token in Apple's answer");
   const nowSeconds = Math.floor(now.getTime() / 1000);
   const { iss, aud, exp, iat, sub, nonce } = claims;

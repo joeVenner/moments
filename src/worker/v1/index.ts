@@ -55,6 +55,9 @@ import {
   findOrCreateAppleUser,
   isAppleSignInConfigured,
 } from "../appleSignIn";
+import { AppStoreError, isAppStoreConfigured, TRANSACTION_ID } from "../appStoreApi";
+import { unverifiedClaims } from "../appleJwt";
+import { syncPurchase, type SyncOutcome } from "../storeSync";
 import { ADMIN_RETRY_AFTER_SECONDS, attemptAdminLogin } from "../adminLogin";
 import { getAdminEventDetail, listAdminEvents } from "../adminEvents";
 import { findHostEvent, findHostMomentEvent, ownerScope, type HostEventRef } from "../eventOwnership";
@@ -122,6 +125,8 @@ import {
   TooManyAttemptsSchema,
   HostSessionSchema,
   AppleSignInRequestSchema,
+  ReportPurchaseRequestSchema,
+  StoreNotificationRequestSchema,
   HostSignInRequestSchema,
   HostSignInResponseSchema,
   HostPlanResponseSchema,
@@ -546,6 +551,49 @@ const getSessionRoute = createRoute({
     200: json(HostSessionSchema, "The session is live"),
     401: json(ErrorSchema, "`host_auth_required`: no token, or it expired, was signed out, or the admin password changed"),
     426: json(ErrorSchema, "This app build is too old; show the update screen"),
+    default: json(ErrorSchema, "Any other error"),
+  },
+});
+
+const reportPurchaseRoute = createRoute({
+  method: "post",
+  path: "/admin/purchases",
+  operationId: "reportPurchase",
+  tags: ["Host"],
+  summary: "Tell the server about a purchase the app just made (or restored)",
+  description:
+    "The server asks Apple about the transaction and brings the host's plan in line: a new plan, a renewal, a tier change or an Extra event. Only a purchase made with this host's id as `appAccountToken` counts. Safe to repeat; Apple's own notifications do the same work.",
+  security: HOST_SECURITY,
+  request: { body: { content: { "application/json": { schema: ReportPurchaseRequestSchema } }, required: true } },
+  responses: {
+    200: json(HostPlanResponseSchema, "The host's plan as it is now"),
+    400: json(ErrorSchema, "`invalid_request`: not a transaction id"),
+    401: json(ErrorSchema, "`host_auth_required`"),
+    402: json(ErrorSchema, "`plan_required`: an Extra event needs a plan that allows new events"),
+    403: json(ErrorSchema, "`not_a_host`: the operator has no plan to buy"),
+    404: json(ErrorSchema, "`purchase_not_found`: Apple knows no such purchase of this app's products"),
+    409: json(ErrorSchema, "`purchase_not_yours`: the purchase was made for another host, or for none"),
+    426: json(ErrorSchema, "This app build is too old; show the update screen"),
+    429: json(ErrorSchema, "`rate_limited`"),
+    503: json(ErrorSchema, "`store_unavailable`: Apple can't be asked right now; try again"),
+    default: json(ErrorSchema, "Any other error"),
+  },
+});
+
+const storeNotificationRoute = createRoute({
+  method: "post",
+  path: "/appstore/notifications",
+  operationId: "appStoreNotification",
+  tags: ["Store"],
+  summary: "App Store Server Notifications V2 (called by Apple)",
+  description:
+    "A notification is only a reason to look: the server reads the transaction id from it and asks Apple for the real state. Nothing in the body is trusted, so a forged one can only cause that look-up.",
+  request: { body: { content: { "application/json": { schema: StoreNotificationRequestSchema } }, required: true } },
+  responses: {
+    200: { description: "Handled (or nothing to do)" },
+    400: json(ErrorSchema, "`invalid_request`"),
+    429: json(ErrorSchema, "`rate_limited`"),
+    503: json(ErrorSchema, "`store_unavailable`: Apple should send it again"),
     default: json(ErrorSchema, "Any other error"),
   },
 });
@@ -976,6 +1024,102 @@ v1.openapi(getHostPlanRoute, async (c) => {
   if (session.role === "operator") return c.json({ plan: null }, 200);
   const view = await loadHostPlanView(c.env.DB, session.userId);
   return c.json({ plan: view && toHostPlanWire(view) }, 200);
+});
+
+const STORE_UNAVAILABLE = { error: "The App Store can't be reached right now. Try again.", code: "store_unavailable" } as const;
+
+/** Apple couldn't be asked: logged with the reason only, answered 503. */
+function storeFailure(error: unknown): typeof STORE_UNAVAILABLE {
+  if (!(error instanceof AppStoreError)) throw error;
+  const log = error.reason === "misconfigured" ? console.error : console.warn;
+  log(JSON.stringify({ scope: "store", event: "app_store_call_failed", reason: error.reason }));
+  return STORE_UNAVAILABLE;
+}
+
+v1.openapi(reportPurchaseRoute, async (c) => {
+  const session = c.get("hostSession");
+  if (session.role === "operator") return c.json({ error: "The operator hosts without a plan.", code: "not_a_host" }, 403);
+  // Each report costs calls to Apple.
+  if (!(await c.env.ADMIN_AUTH_LIMITER.limit({ key: `purchase:${session.id}` })).success) {
+    return c.json({ error: "Too many attempts. Try again in a minute.", code: "rate_limited" }, 429);
+  }
+  let outcome: SyncOutcome;
+  try {
+    outcome = await syncPurchase(c.env.DB, c.env, c.req.valid("json").transaction_id, session.userId);
+  } catch (error) {
+    return c.json(storeFailure(error), 503);
+  }
+  switch (outcome.result) {
+    case "synced": {
+      const view = await loadHostPlanView(c.env.DB, session.userId);
+      return c.json({ plan: view && toHostPlanWire(view) }, 200);
+    }
+    case "plan_required":
+      return c.json(HOST_PLAN_REQUIRED, 402);
+    case "unowned":
+    case "not_yours":
+      return c.json({ error: "This purchase belongs to another account.", code: "purchase_not_yours" }, 409);
+    case "not_found":
+    case "unknown_product":
+      return c.json({ error: "Purchase not found.", code: "purchase_not_found" }, 404);
+    default: {
+      const unhandled: never = outcome;
+      return unhandled;
+    }
+  }
+});
+
+/** The ids a notification points at. Unverified on purpose: they are only used to ask Apple. */
+function notificationPointers(signedPayload: string): { uuid: string; type: string | null; transactionId: string } | null {
+  const claims = unverifiedClaims(signedPayload);
+  const data = claims?.data;
+  if (!claims || typeof claims.notificationUUID !== "string" || typeof data !== "object" || data === null) return null;
+  const transaction = unverifiedClaims((data as Record<string, unknown>).signedTransactionInfo);
+  const transactionId = transaction?.transactionId;
+  if (typeof transactionId !== "string" || !TRANSACTION_ID.test(transactionId) || claims.notificationUUID.length > 64) return null;
+  const type = typeof claims.notificationType === "string" ? claims.notificationType.slice(0, 64) : null;
+  return { uuid: claims.notificationUUID, type, transactionId };
+}
+
+v1.openapi(storeNotificationRoute, async (c) => {
+  c.header("Cache-Control", "no-store");
+  const ip = c.req.header("CF-Connecting-IP") ?? "unknown";
+  // Per sender, and overall: forged notices from many addresses must not
+  // spend our calls to Apple, which real purchases need.
+  const limiter = c.env.STORE_NOTIFICATION_LIMITER;
+  if (limiter) {
+    for (const key of [`store-notification:${ip}`, "store-notification:all"]) {
+      if (!(await limiter.limit({ key })).success) return c.json({ error: "Too many requests.", code: "rate_limited" }, 429);
+    }
+  }
+  // Not set up: Apple keeps the notification and sends it again later.
+  if (!isAppStoreConfigured(c.env)) {
+    console.error(JSON.stringify({ scope: "store", event: "app_store_unconfigured" }));
+    return c.json(STORE_UNAVAILABLE, 503);
+  }
+  const pointers = notificationPointers(c.req.valid("json").signedPayload);
+  // A test notification, a summary, or anything else without a transaction.
+  if (!pointers) return c.body(null, 200);
+  const seen = await c.env.DB.prepare("SELECT 1 AS found FROM store_notifications WHERE notification_uuid = ?")
+    .bind(pointers.uuid)
+    .first<{ found: number }>();
+  if (seen) return c.body(null, 200);
+  let outcome: SyncOutcome;
+  try {
+    outcome = await syncPurchase(c.env.DB, c.env, pointers.transactionId, null);
+  } catch (error) {
+    return c.json(storeFailure(error), 503);
+  }
+  // Only finished work is remembered. A forged notice must not fill the
+  // table or use up a real one's id, and one that couldn't be applied yet
+  // (an Extra event before its plan) must stay open for the app's report.
+  if (outcome.result === "synced") {
+    await c.env.DB.prepare("INSERT OR IGNORE INTO store_notifications (notification_uuid, notification_type) VALUES (?, ?)")
+      .bind(pointers.uuid, pointers.type)
+      .run();
+  }
+  console.log(JSON.stringify({ scope: "store", event: "notification", type: pointers.type, result: outcome.result }));
+  return c.body(null, 200);
 });
 
 /** The plan in the API's snake_case shape. */

@@ -40,6 +40,7 @@ const TRANSITIONS: Record<StoreEvent["kind"], Record<PlanState, Outcome>> = {
   grace_expired: { active: "ignored", canceling: "ignored", grace: "billing_retry", billing_retry: "ignored", lapsed: "ignored", revoked: "ignored", purged: "ignored" },
   expired: { active: "lapsed", canceling: "lapsed", grace: "lapsed", billing_retry: "lapsed", lapsed: "ignored", revoked: "ignored", purged: "ignored" },
   refunded: { active: "revoked", canceling: "revoked", grace: "revoked", billing_retry: "revoked", lapsed: "revoked", revoked: "ignored", purged: "ignored" },
+  repurchased: { active: "ignored", canceling: "ignored", grace: "ignored", billing_retry: "ignored", lapsed: "ignored", revoked: "active", purged: "ignored" },
   readonly_ended: { active: "ignored", canceling: "ignored", grace: "ignored", billing_retry: "ignored", lapsed: "purged", revoked: "purged", purged: "ignored" },
 };
 
@@ -50,6 +51,8 @@ function eventOf(kind: StoreEvent["kind"]): StoreEvent {
     case "upgraded":
     case "downgrade_scheduled":
       return { kind, productId: "tier_300", at };
+    case "repurchased":
+      return { kind, productId: "tier_300", periodEndsAt: new Date("2027-01-20T10:00:00Z"), at };
     case "billing_failed":
       return { kind, graceEndsAt: new Date("2027-01-05T10:00:00Z"), at };
     case "readonly_ended":
@@ -75,6 +78,16 @@ describe("applyStoreEvent", () => {
       }
     });
   }
+
+  it("brings a refunded plan back, on its new tier and period, when it is bought again", () => {
+    const refunded = planIn("revoked", { pendingProductId: "tier_50" });
+    const next = applyStoreEvent(refunded, eventOf("repurchased"));
+    expect(next).toMatchObject({ state: "active", productId: "tier_300", pendingProductId: null, readonlyUntil: null, graceEndsAt: null });
+    expect(next.periodEndsAt).toEqual(new Date("2027-01-20T10:00:00Z"));
+    expect(next.startedAt).toEqual(refunded.startedAt);
+    // A purchase whose period is already over revives nothing.
+    expect(applyStoreEvent(refunded, { kind: "repurchased", productId: "tier_300", periodEndsAt: at, at })).toBe(refunded);
+  });
 
   it("applies an upgrade at once and a downgrade only at the next renewal", () => {
     let plan = startPlan("tier_150", bought, firstPeriodEnd);

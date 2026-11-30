@@ -67,6 +67,17 @@
       }
     },
     {
+      // App Store Server Notifications, per IP. Each one costs up to three
+      // calls to Apple, and the route takes no credentials; Apple sends a
+      // handful per subscription event.
+      "name": "STORE_NOTIFICATION_LIMITER",
+      "namespace_id": "1006",
+      "simple": {
+        "limit": 120,
+        "period": 60
+      }
+    },
+    {
       "name": "ADMIN_AUTH_LIMITER",
       "namespace_id": "1001",
       "simple": {

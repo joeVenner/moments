@@ -416,6 +416,19 @@ export const HostPlanResponseSchema = z
   .object({ plan: HostPlanSchema.nullable().openapi({ description: "Null when the host has no plan (or is the operator)" }) })
   .openapi("HostPlanResponse");
 
+export const ReportPurchaseRequestSchema = z
+  .object({
+    transaction_id: z
+      .string()
+      .regex(/^\d{1,32}$/)
+      .openapi({ description: "StoreKit's `Transaction.id` of the purchase (a plan, a plan change or an Extra event)" }),
+  })
+  .openapi("ReportPurchaseRequest");
+
+export const StoreNotificationRequestSchema = z
+  .object({ signedPayload: z.string().min(1).max(100_000) })
+  .openapi("StoreNotificationRequest");
+
 export const AdminEventSchema = EventSchema.extend({
   kind: z.enum(["legacy", "operator", "main", "test"]).openapi({
     description:

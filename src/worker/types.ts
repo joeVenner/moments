@@ -52,6 +52,15 @@ export interface Env {
   APPLE_SIWA_PRIVATE_KEY?: string;
   /** Encrypts stored Apple refresh tokens: a random string of 32+ characters, separate from EVENT_ACCESS_SECRET. */
   APPLE_TOKEN_ENCRYPTION_KEY?: string;
+  /** App Store Server API (appStoreApi.ts). All three set = purchases can be checked with Apple; else 503. */
+  APP_STORE_ISSUER_ID?: string;
+  APP_STORE_KEY_ID?: string;
+  /** The In-App Purchase key's `.p8` contents (PEM). */
+  APP_STORE_PRIVATE_KEY?: string;
+  /** "off" refuses sandbox purchases (TestFlight, App Review, sandbox testers). Unset: accepted. */
+  APP_STORE_SANDBOX?: string;
+  /** App Store notifications, per IP. Optional like the other limiters. */
+  STORE_NOTIFICATION_LIMITER?: RateLimit;
   /** Numeric App Store id; turns on the Smart App Banner on event pages. Unset until the app is listed. */
   APP_STORE_ID?: string;
 }
