@@ -46,6 +46,12 @@ export interface Env {
   GUEST_TOKENS_ENFORCED?: string;
   /** Oldest iOS build number the v1 API accepts; older builds get 426. Unset = no minimum. */
   MIN_IOS_BUILD?: string;
+  /** Sign in with Apple (appleSignIn.ts). All three set = hosts can sign in with Apple; else 503. */
+  APPLE_SIWA_KEY_ID?: string;
+  /** The Sign in with Apple key's `.p8` contents (PEM). */
+  APPLE_SIWA_PRIVATE_KEY?: string;
+  /** Encrypts stored Apple refresh tokens: a random string of 32+ characters, separate from EVENT_ACCESS_SECRET. */
+  APPLE_TOKEN_ENCRYPTION_KEY?: string;
   /** Numeric App Store id; turns on the Smart App Banner on event pages. Unset until the app is listed. */
   APP_STORE_ID?: string;
 }

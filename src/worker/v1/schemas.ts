@@ -367,9 +367,25 @@ export const HostSignInRequestSchema = z
   })
   .openapi("HostSignInRequest");
 
+export const AppleSignInRequestSchema = z
+  .object({
+    authorization_code: z
+      .string()
+      .min(1)
+      .max(2048)
+      .openapi({ description: "`ASAuthorizationAppleIDCredential.authorizationCode` as a string. Single use, valid for five minutes." }),
+    nonce: z
+      .string()
+      .min(16)
+      .max(128)
+      .regex(/^[A-Za-z0-9._-]+$/)
+      .openapi({ description: "The raw random nonce. The app gives Apple its SHA-256 (lowercase hex) as the request's nonce." }),
+  })
+  .openapi("AppleSignInRequest");
+
 export const HostSessionSchema = z
   .object({
-    subject: z.string().openapi({ description: "Who signed in: `operator` (the admin login) for now" }),
+    subject: z.string().openapi({ description: "How the host signed in: `operator` (the admin login) or `apple`" }),
     expires_at: z.string().openapi({ description: "UTC, `YYYY-MM-DD HH:MM:SS`; sign in again after it" }),
   })
   .openapi("HostSession");

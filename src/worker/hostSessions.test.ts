@@ -100,6 +100,39 @@ describe("host sessions", () => {
     expect(sqlite.raw.prepare("SELECT COUNT(*) AS n FROM host_sessions").get()).toEqual({ n: 1 });
   });
 
+  it("keeps open sessions across the table rebuild of migration 0029", async () => {
+    const before = createSqliteD1({ stopBefore: "0029" });
+    const { token, session } = await createHostSession(before.db, ENV, now);
+    before.applyRemainingMigrations();
+    expect(await resolveHostSession(before.db, ENV, token, now)).toEqual(session);
+    const indexes = before.raw.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'host_sessions'").all();
+    expect(indexes.map((row) => row.name)).toEqual(
+      expect.arrayContaining(["idx_host_sessions_token_hash", "idx_host_sessions_expires_at", "idx_host_sessions_user_id"])
+    );
+    expect(() =>
+      before.raw
+        .prepare("INSERT INTO host_sessions (id, token_hash, subject, credential_tag, expires_at) VALUES ('x', 'h', 'email', 't', 'e')")
+        .run()
+    ).toThrow(/CHECK/);
+  });
+
+  it("opens a session for an Apple host that doesn't depend on the admin login", async () => {
+    const hostId = "6f1c2a0e-1b2c-4d3e-8f90-123456789abc";
+    sqlite.raw.prepare("INSERT INTO users (id, role) VALUES (?, 'host')").run(hostId);
+    const owner = { userId: hostId, subject: "apple", role: "host" } as const;
+    const { token, session } = await createHostSession(sqlite.db, ENV, now, owner);
+    expect(session).toMatchObject(owner);
+    const operator = await createHostSession(sqlite.db, ENV, now);
+    const tags = sqlite.raw.prepare("SELECT credential_tag FROM host_sessions ORDER BY subject").all();
+    expect(tags[0].credential_tag).not.toBe(tags[1].credential_tag);
+
+    const noAdmin = { EVENT_ACCESS_SECRET: ENV.EVENT_ACCESS_SECRET };
+    expect(await resolveHostSession(sqlite.db, noAdmin, token, now)).toEqual(session);
+    expect(await resolveHostSession(sqlite.db, noAdmin, operator.token, now)).toBeNull();
+    expect(await resolveHostSession(sqlite.db, { ...ENV, EVENT_ACCESS_SECRET: "rotated" }, token, now)).toBeNull();
+    expect(await resolveHostSession(sqlite.db, {}, token, now)).toBeNull();
+  });
+
   it("refuses to open a session when sign-in isn't configured", async () => {
     await expect(createHostSession(sqlite.db, { ...ENV, EVENT_ACCESS_SECRET: undefined }, now)).rejects.toThrow();
   });
