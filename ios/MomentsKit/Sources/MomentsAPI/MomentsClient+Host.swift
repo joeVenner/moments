@@ -9,11 +9,15 @@ public struct HostSession: Sendable, Hashable, CustomStringConvertible, CustomDe
     /// How the host signed in: `operator` (the admin login) or `apple`.
     public let subject: String
     public let expiresAt: Date
+    /// Goes on every App Store purchase as its `appAccountToken`; nil for
+    /// the operator, who can't buy.
+    public let purchaseToken: UUID?
 
-    public init(token: String, subject: String, expiresAt: Date) {
+    public init(token: String, subject: String, expiresAt: Date, purchaseToken: UUID? = nil) {
         self.token = token
         self.subject = subject
         self.expiresAt = expiresAt
+        self.purchaseToken = purchaseToken
     }
 
     public var description: String { "HostSession(redacted, subject: \(subject), expiresAt: \(expiresAt))" }
@@ -34,6 +38,16 @@ public protocol HostService: Sendable {
     func signInWithApple(authorizationCode: String, nonce: String) async throws -> HostSession
     /// When the session ends; `.hostAuthRequired` when it already has.
     func hostSessionExpiry(token: String) async throws -> Date
+    /// The id to put on App Store purchases; nil for the operator.
+    func purchaseToken(token: String) async throws -> UUID?
+    /// Tells the server about an App Store transaction; returns the plan as
+    /// it now stands. `.purchaseNotFound` / `.storeUnavailable` /
+    /// `.rateLimited`: report again later. `.purchaseNotYours`: it belongs to
+    /// another account. `.planRequired`: an Extra event without a plan.
+    func reportPurchase(token: String, transactionID: String) async throws -> HostPlan?
+    /// Deletes the host's account, events and media for good.
+    /// `.reauthRequired` unless the session is a few minutes old.
+    func deleteAccount(token: String) async throws
     /// The token stops working on the server.
     func signOut(token: String) async throws
     func adminEvents(token: String) async throws -> AdminEventList
@@ -79,7 +93,10 @@ extension MomentsClient: HostService {
                 guard let expiresAt = ServerDate.parse(body.value1.expiresAt), !body.value2.token.isEmpty else {
                     throw MomentsAPIError.unexpectedResponse
                 }
-                return HostSession(token: body.value2.token, subject: body.value1.subject, expiresAt: expiresAt)
+                return HostSession(
+                    token: body.value2.token, subject: body.value1.subject, expiresAt: expiresAt,
+                    purchaseToken: try Self.purchaseToken(body.value1.purchaseToken)
+                )
             case .unauthorized: throw MomentsAPIError.invalidCredentials
             case .tooManyRequests:
                 throw MomentsAPIError.tooManyAttempts(retryAfterSeconds: Self.hostSignInRetryAfterSeconds)
@@ -101,7 +118,10 @@ extension MomentsClient: HostService {
                 guard let expiresAt = ServerDate.parse(body.value1.expiresAt), !body.value2.token.isEmpty else {
                     throw MomentsAPIError.unexpectedResponse
                 }
-                return HostSession(token: body.value2.token, subject: body.value1.subject, expiresAt: expiresAt)
+                return HostSession(
+                    token: body.value2.token, subject: body.value1.subject, expiresAt: expiresAt,
+                    purchaseToken: try Self.purchaseToken(body.value1.purchaseToken)
+                )
             case .unauthorized: throw MomentsAPIError.invalidCredentials
             case .tooManyRequests: throw MomentsAPIError.rateLimited
             case let .badRequest(response): throw Self.hostError(400, try? response.body.json.code)
@@ -126,6 +146,61 @@ extension MomentsClient: HostService {
             case let .default(status, response): throw Self.hostError(status, try? response.body.json.code)
             }
         }
+    }
+
+    public func purchaseToken(token: String) async throws -> UUID? {
+        try await withHostToken(token) {
+            let output = try await client.getHostSession()
+            switch output {
+            case let .ok(response): return try Self.purchaseToken(try response.body.json.purchaseToken)
+            case let .unauthorized(response): throw Self.hostError(401, try? response.body.json.code)
+            case let .upgradeRequired(response): throw Self.hostError(426, try? response.body.json.code)
+            case let .default(status, response): throw Self.hostError(status, try? response.body.json.code)
+            }
+        }
+    }
+
+    public func reportPurchase(token: String, transactionID: String) async throws -> HostPlan? {
+        try await withHostToken(token) { () async throws -> HostPlan? in
+            let output = try await client.reportPurchase(body: .json(.init(transactionId: transactionID)))
+            switch output {
+            case let .ok(response):
+                let plan: HostPlan? = try (try response.body.json.plan).map { try mapper.hostPlan($0) }
+                return plan
+            case let .unauthorized(response): throw Self.hostError(401, try? response.body.json.code)
+            case let .code402(response): throw Self.hostError(402, try? response.body.json.code)
+            case let .forbidden(response): throw Self.hostError(403, try? response.body.json.code)
+            case let .notFound(response): throw Self.hostError(404, try? response.body.json.code)
+            case let .conflict(response): throw Self.hostError(409, try? response.body.json.code)
+            case let .tooManyRequests(response): throw Self.hostError(429, try? response.body.json.code)
+            case let .badRequest(response): throw Self.hostError(400, try? response.body.json.code)
+            case let .upgradeRequired(response): throw Self.hostError(426, try? response.body.json.code)
+            case let .serviceUnavailable(response): throw Self.hostError(503, try? response.body.json.code)
+            case let .default(status, response): throw Self.hostError(status, try? response.body.json.code)
+            }
+        }
+    }
+
+    public func deleteAccount(token: String) async throws {
+        try await withHostToken(token) {
+            let output = try await client.deleteAccount()
+            switch output {
+            case .noContent: return
+            case let .unauthorized(response): throw Self.hostError(401, try? response.body.json.code)
+            case let .forbidden(response): throw Self.hostError(403, try? response.body.json.code)
+            case let .tooManyRequests(response): throw Self.hostError(429, try? response.body.json.code)
+            case let .upgradeRequired(response): throw Self.hostError(426, try? response.body.json.code)
+            case let .default(status, response): throw Self.hostError(status, try? response.body.json.code)
+            }
+        }
+    }
+
+    /// A token this build can't read is an error, not "the operator": a
+    /// purchase made without it would be refused by the server.
+    static func purchaseToken(_ wire: String?) throws(MomentsAPIError) -> UUID? {
+        guard let wire else { return nil }
+        guard let token = UUID(uuidString: wire) else { throw .unexpectedResponse }
+        return token
     }
 
     public func signOut(token: String) async throws {
@@ -347,6 +422,10 @@ extension MomentsClient: HostService {
         case (401, _): .hostAuthRequired
         case (503, "sign_in_unavailable"): .signInUnavailable
         case (502, "media_delete_failed"): .mediaDeleteFailed
+        case (404, "purchase_not_found"): .purchaseNotFound
+        case (409, "purchase_not_yours"): .purchaseNotYours
+        case (503, "store_unavailable"): .storeUnavailable
+        case (403, "reauth_required"): .reauthRequired
         default: error(status, code)
         }
     }
@@ -357,7 +436,7 @@ extension MomentsClient: HostService {
 struct HostAuthMiddleware: ClientMiddleware {
     @TaskLocal static var token: String?
     static let hostOperations: Set<String> = [
-        "getHostSession", "signOut", "getHostPlan", "listAdminEvents", "getAdminEvent",
+        "getHostSession", "signOut", "reportPurchase", "deleteAccount", "getHostPlan", "listAdminEvents", "getAdminEvent",
         "listAdminMoments", "moderateMoment", "deleteMoment",
         "createAdminEvent", "updateAdminEvent", "updateEventAccess", "updateEventLifecycle",
     ]

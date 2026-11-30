@@ -140,6 +140,43 @@ final class FakeHostService: HostService, @unchecked Sendable {
         return try result.get()
     }
     func hostSessionExpiry(token: String) async throws -> Date { Date.distantFuture }
+
+    private var _purchaseTokenResult: Result<UUID?, Error> = .success(nil)
+    var purchaseTokenResult: Result<UUID?, Error> {
+        get { lock.withLock { _purchaseTokenResult } }
+        set { lock.withLock { _purchaseTokenResult = newValue } }
+    }
+    private var _purchaseTokenCalls = 0
+    var purchaseTokenCalls: Int { lock.withLock { _purchaseTokenCalls } }
+    func purchaseToken(token: String) async throws -> UUID? {
+        lock.withLock { _purchaseTokenCalls += 1 }
+        return try purchaseTokenResult.get()
+    }
+
+    private var _reportResult: Result<HostPlan?, Error> = .success(nil)
+    var reportResult: Result<HostPlan?, Error> {
+        get { lock.withLock { _reportResult } }
+        set { lock.withLock { _reportResult = newValue } }
+    }
+    private var _reports: [String] = []
+    /// "token|transaction" per report.
+    var reports: [String] { lock.withLock { _reports } }
+    func reportPurchase(token: String, transactionID: String) async throws -> HostPlan? {
+        lock.withLock { _reports.append("\(token)|\(transactionID)") }
+        return try reportResult.get()
+    }
+
+    private var _deleteAccountError: Error?
+    var deleteAccountError: Error? {
+        get { lock.withLock { _deleteAccountError } }
+        set { lock.withLock { _deleteAccountError = newValue } }
+    }
+    private var _deletedWith: [String] = []
+    var deletedWith: [String] { lock.withLock { _deletedWith } }
+    func deleteAccount(token: String) async throws {
+        let error = lock.withLock { _deletedWith.append(token); return _deleteAccountError }
+        if let error { throw error }
+    }
     func signOut(token: String) async throws {
         let error = lock.withLock { _signOutTokens.append(token); return _signOutError }
         if let error { throw error }

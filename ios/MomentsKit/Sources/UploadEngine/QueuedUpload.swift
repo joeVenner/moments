@@ -534,7 +534,8 @@ private extension QueuedUpload {
              .storageUnavailable, .unexpectedResponse,
              // Host and join errors; an upload never gets them.
              .invalidCredentials, .hostAuthRequired, .signInUnavailable, .mediaDeleteFailed,
-             .planRequired, .noEventsLeft, .testEventDatesFixed, .guestCapReached:
+             .planRequired, .noEventsLeft, .testEventDatesFixed, .guestCapReached,
+             .purchaseNotFound, .purchaseNotYours, .storeUnavailable, .reauthRequired:
             giveUp()
         }
     }

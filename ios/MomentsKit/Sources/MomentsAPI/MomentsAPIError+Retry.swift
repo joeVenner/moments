@@ -6,7 +6,8 @@ public extension MomentsAPIError {
     /// outages. Everything else needs a different request or a person.
     var isRetryable: Bool {
         switch self {
-        case .transport, .rateLimited, .tooManyUploads, .storageUnavailable, .unexpectedResponse:
+        case .transport, .rateLimited, .tooManyUploads, .storageUnavailable, .unexpectedResponse,
+             .purchaseNotFound, .storeUnavailable:
             true
         case let .server(status, _):
             status >= 500 || status == 408
@@ -14,7 +15,7 @@ public extension MomentsAPIError {
              .upgradeRequired, .nicknameTaken, .momentNotFound, .guestRequired, .invalidRequest,
              .uploadsClosed, .uploadNotFound, .uploadNotOpen, .uploadConflict, .invalidUpload, .uploadsUnavailable,
              .invalidCredentials, .hostAuthRequired, .signInUnavailable, .mediaDeleteFailed,
-             .planRequired, .noEventsLeft, .testEventDatesFixed, .guestCapReached:
+             .planRequired, .noEventsLeft, .testEventDatesFixed, .guestCapReached, .purchaseNotYours, .reauthRequired:
             false
         }
     }

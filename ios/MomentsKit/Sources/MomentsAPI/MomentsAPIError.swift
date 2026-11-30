@@ -72,6 +72,15 @@ public enum MomentsAPIError: Error, Sendable, Equatable {
     /// Joining: the event has as many guests as its plan allows. Guests
     /// already in it can always rejoin.
     case guestCapReached
+    /// Reporting a purchase: Apple doesn't know this transaction for the app
+    /// (yet). Keep the transaction unfinished and report it again later.
+    case purchaseNotFound
+    /// Reporting a purchase: it was made for another Moments account.
+    case purchaseNotYours
+    /// Reporting a purchase: the server can't ask Apple right now. Retry later.
+    case storeUnavailable
+    /// Deleting the account: the session is too old. Sign in again first.
+    case reauthRequired
     /// Any other status, with the server's stable `code` when it sent one.
     case server(status: Int, code: String?)
 }
