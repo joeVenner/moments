@@ -188,6 +188,24 @@ async function syncSubscription(
       const again = await getSubscription(env, transaction.environment, id, now, fetcher);
       return again && again.latest.bundleId === APP_BUNDLE_ID ? snapshotOf(again, catalog) : null;
     });
+    // The deciding subscription stopped paying. If the host holds another
+    // one that still does (a second Apple ID, sandbox next to production),
+    // it takes over now: otherwise the plan would end, and its photos with
+    // it, while the host is paying.
+    const isPaying = (snapshot.status === 1 || snapshot.status === 4) && snapshot.expiresAt > now;
+    if (!isPaying) {
+      const other = await db
+        .prepare(
+          `SELECT original_transaction_id AS id FROM store_subscriptions
+           WHERE user_id = ?1 AND original_transaction_id != ?2 AND status IN (1, 4) AND expires_at > ?3
+           ORDER BY expires_at DESC LIMIT 1`
+        )
+        .bind(owner, id, at)
+        .first<{ id: string }>();
+      // It becomes the driver in its own sync; if Apple says it isn't
+      // paying either, its record says so afterwards and this ends here.
+      if (other) await syncPurchase(db, env, other.id, null, now, fetcher);
+    }
   }
   return { result: "synced", userId: owner };
 }

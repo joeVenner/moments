@@ -19,6 +19,8 @@ import type { Env } from "./types";
 export const OVERDUE_PLANS_PER_RUN = 50;
 /** Plans ended for good per run: each may cost two calls to Apple first. */
 export const ENDED_PLANS_PER_RUN = 5;
+/** Subscriptions asked about before one plan ends (a host rarely has more than one). */
+const SUBSCRIPTIONS_CHECKED_PER_PLAN = 3;
 /** Plans re-checked with Apple per run: each costs two calls to Apple. */
 export const STALE_PLANS_PER_RUN = 5;
 const DAY_MS = 86_400_000;
@@ -114,15 +116,18 @@ export async function purgeEndedPlans(env: Env, now: Date = new Date(), fetcher:
   let purged = 0;
   for (const candidate of results) {
     try {
-      const subscription = await env.DB.prepare(
-        "SELECT original_transaction_id AS id FROM store_subscriptions WHERE user_id = ? AND drives_plan = 1"
+      // Every subscription the host ever had, the deciding one first: any
+      // of them paying keeps the plan.
+      const { results: subscriptions } = await env.DB.prepare(
+        `SELECT original_transaction_id AS id FROM store_subscriptions WHERE user_id = ?
+         ORDER BY drives_plan DESC, expires_at DESC LIMIT ?`
       )
-        .bind(candidate.user_id)
-        .first<{ id: string }>();
+        .bind(candidate.user_id, SUBSCRIPTIONS_CHECKED_PER_PLAN)
+        .all<{ id: string }>();
       let row: PlanRow | null = candidate;
-      if (subscription) {
+      if (subscriptions.length > 0) {
         if (!isAppStoreConfigured(env)) continue;
-        await syncPurchase(env.DB, env, subscription.id, null, now, fetcher);
+        for (const subscription of subscriptions) await syncPurchase(env.DB, env, subscription.id, null, now, fetcher);
         row = await env.DB.prepare(`SELECT ${PLAN_COLUMNS} FROM plans WHERE id = ?`).bind(candidate.id).first<PlanRow>();
       }
       if (row && (await settle(env.DB, row, now))) purged += 1;

@@ -343,6 +343,21 @@ describe("POST /api/v1/appstore/notifications", () => {
     ]);
   });
 
+  it("hands the plan to a second subscription already on record the moment the first stops paying", async () => {
+    subscribe("1000");
+    await report("1000");
+    subscribe("2000", "moments.host_300");
+    await report("2000");
+    expect(plans()[0]).toMatchObject({ product_id: "host_150" });
+    // The first one expires; nothing new is heard about the second.
+    (store.transactions.get("1000") as { expiresDate?: Date }).expiresDate = inDays(-1);
+    sqlite.raw.prepare("UPDATE plans SET period_ends_at = datetime('now', '-1 days')").run();
+    store.subscriptions.set("1000", { status: 2, latest: "1000" });
+    await notify(store.notification("1000", "n-1", "EXPIRED"));
+    expect(plans()).toEqual([{ user_id: HOST, state: "active", product_id: "host_300", pending_product_id: null }]);
+    expect(sqlite.raw.prepare("SELECT original_transaction_id AS id FROM store_subscriptions WHERE drives_plan = 1").all()).toEqual([{ id: "2000" }]);
+  });
+
   it("hands the plan to a new subscription once the first has ended", async () => {
     subscribe("1000");
     await report("1000");

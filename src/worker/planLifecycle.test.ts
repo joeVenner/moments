@@ -106,13 +106,13 @@ describe("settleOverduePlans", () => {
 describe("purgeEndedPlans", () => {
   const over = new Date("2027-01-19T10:00:00Z");
 
-  function decidingSubscription(userId: string, id: string, status: number, expires: Date) {
+  function decidingSubscription(userId: string, id: string, status: number, expires: Date, drives = 1) {
     sqlite.raw
       .prepare(
         `INSERT INTO store_subscriptions (original_transaction_id, user_id, environment, product_id, status, expires_at, drives_plan)
-         VALUES (?, ?, 'Production', 'host_150', 2, '2026-12-20 10:00:00', 1)`
+         VALUES (?, ?, 'Production', 'host_150', 2, '2026-12-20 10:00:00', ?)`
       )
-      .run(id, userId);
+      .run(id, userId, drives);
     store.transactions.set(id, { transactionId: id, productId: "moments.host_150", purchaseDate: bought, expiresDate: expires, appAccountToken: userId });
     store.subscriptions.set(id, { status, latest: id });
   }
@@ -144,6 +144,15 @@ describe("purgeEndedPlans", () => {
     expect(stateOf(id)).toBe("active");
     expect(await releasePurgedPlanEvents(sqlite.db, over)).toBe(0);
     expect(purgeOf("main-1")).toBeNull();
+  });
+
+  it("keeps the plan when a second subscription on record is the one paying", async () => {
+    const id = await plan(HOST, "lapsed", { readonly_until: "2027-01-19 10:00:00" });
+    decidingSubscription(HOST, "1000", 2, periodEnd);
+    // On record as not deciding, last heard of before its renewal.
+    decidingSubscription(HOST, "2000", 1, new Date("2027-02-15T10:00:00Z"), 0);
+    expect(await purgeEndedPlans(env(), over, store.fetch)).toBe(0);
+    expect(stateOf(id)).toBe("active");
   });
 
   it("ends nothing it can't check: Apple down, or the key not set", async () => {
