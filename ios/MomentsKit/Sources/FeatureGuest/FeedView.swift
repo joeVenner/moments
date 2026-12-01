@@ -29,13 +29,15 @@ public struct FeedView: View {
     public var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: Spacing.md) {
+                VStack(alignment: .leading, spacing: 0) {
                     // The event's header sits above the sections; this marks
                     // the top for "new moments".
                     Color.clear.frame(height: 0).id(Self.topID)
-                    content
+                    VStack(alignment: .leading, spacing: Spacing.md) { content }
                 }
-                .padding(.vertical, Spacing.md)
+                // The photos start right under the header.
+                .padding(.top, Spacing.xxs)
+                .padding(.bottom, Spacing.md)
             }
             .refreshable { await model.refresh() }
             .overlay(alignment: .top) {
@@ -170,6 +172,7 @@ public struct FeedView: View {
                 .foregroundStyle(MomentsColor.textMuted)
         }
         .padding(.horizontal, Spacing.md)
+        .padding(.top, Spacing.sm)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

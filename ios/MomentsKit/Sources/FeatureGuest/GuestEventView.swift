@@ -448,7 +448,7 @@ struct UploadStrip: View {
 }
 
 /// The event's banner (its cover photo, or a scene for its type) with the
-/// name on it, then the counts and the section switcher.
+/// name and the counts on it, then the section switcher.
 struct GuestEventHeader: View {
     let event: Event
     /// The counts; nil (an older server) keeps the sharing line alone.
@@ -461,34 +461,39 @@ struct GuestEventHeader: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var cover: CGImage?
 
-    /// Tall enough for the buttons above a one-line title.
-    private static let bannerMinHeight: CGFloat = 168
+    /// Tall enough to show the cover above the name and the counts.
+    private static let bannerMinHeight: CGFloat = 250
     private static let coverPixelSize = 1320
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             banner
-            VStack(alignment: .leading, spacing: Spacing.sm) {
-                // Large text: the counts need the width, so the pill goes below.
-                let layout = typeSize.isAccessibilitySize
-                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.sm))
-                    : AnyLayout(HStackLayout(alignment: .center, spacing: Spacing.sm))
-                layout {
-                    statsBlock
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    if let myEntry { pointsPill(myEntry) }
-                }
-                sectionPicker
-            }
-            .padding(.horizontal, Spacing.md)
+            sectionPicker
+                .padding(.horizontal, Spacing.md)
         }
-        .padding(.bottom, Spacing.sm)
+        .padding(.bottom, Spacing.xs)
         .frame(maxWidth: .infinity, alignment: .leading)
         .task(id: event.coverImageURL) { await loadCover() }
     }
 
+    /// The counts and the guest's points, on the banner under the name.
+    private var countsRow: some View {
+        // Large text: the counts need the width, so the pill goes below.
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.sm))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: Spacing.sm))
+        return layout {
+            statsBlock
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if let myEntry { pointsPill(myEntry) }
+        }
+    }
+
     private var banner: some View {
-        titleBlock
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            titleBlock
+            countsRow
+        }
             .padding(.horizontal, Spacing.md)
             .padding(.bottom, Spacing.sm)
             // Clear of the buttons drawn over the banner's top.
@@ -561,21 +566,17 @@ struct GuestEventHeader: View {
         .lineLimit(1)
     }
 
-    /// The guest's avatar and points; opens the leaderboard.
+    /// The guest's points; opens the leaderboard.
     private func pointsPill(_ entry: LeaderboardEntry) -> some View {
         Button { section = .leaderboard } label: {
-            HStack(spacing: Spacing.xs) {
-                GuestAvatar(nickname: entry.nickname, seed: entry.avatarSeed, size: 30)
-                Text(Self.pointsLabel(entry.totalPoints))
-                    .font(MomentsFont.caption().weight(.semibold))
-                    .foregroundStyle(MomentsColor.text)
-            }
-            .padding(.leading, Spacing.xxs)
-            .padding(.trailing, Spacing.sm)
-            .frame(minHeight: 40)
+            Text(Self.pointsLabel(entry.totalPoints))
+                .font(MomentsFont.caption().weight(.semibold))
+                .foregroundStyle(MomentsColor.text)
+            .padding(.horizontal, Spacing.sm)
+            .frame(minHeight: 32)
             .background(MomentsColor.surface, in: Capsule())
             .overlay(Capsule().stroke(MomentsColor.border, lineWidth: 1))
-            // The capsule looks 40 pt tall; the tap area is the full 44.
+            // The capsule looks 32 pt tall; the tap area is the full 44.
             .frame(minHeight: Radius.minimumTapTarget)
             .contentShape(Rectangle())
         }

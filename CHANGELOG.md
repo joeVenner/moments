@@ -178,6 +178,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Admin privacy controls warn that saving a new PIN signs every guest out and replaces the invitation link.
 
 ### Changed
+- iOS: the event's counts and the guest's points now sit on the banner, which is taller; the points pill no longer shows the avatar, and the photos start right under the section switcher.
 - iOS: the first-launch welcome is now three full-screen pictures (scan, share, keep) with Next and Skip, ending in Join an event or Host an event.
 - iOS: the app opens on a landing page for anyone not signed in: a hero photo, Join an event, My events and Log in, a sample event to try, the kinds of events it suits, how it works and a link box. The tab bar is gone there.
 - iOS: after logging in, hosts get the host portal: Hosting (first) and Events under the tab bar, with Scan between them. Signing out returns to the landing.
