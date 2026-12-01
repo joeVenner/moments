@@ -78,6 +78,20 @@ describe("getTransaction", () => {
     expect(store.calls.map((call) => new URL(call.url).host)).toEqual(["api.storekit.itunes.apple.com", "api.storekit-sandbox.itunes.apple.com"]);
   });
 
+  it("still finds a sandbox purchase when production refuses us (an app never yet on sale)", async () => {
+    store.transactions.set("2000", { transactionId: "2000", productId: "moments.host_50", purchaseDate: NOW, environment: "Sandbox" });
+    const refusingProduction: typeof fetch = async (input, init) =>
+      new URL(String(input)).host === "api.storekit.itunes.apple.com" ? new Response("{}", { status: 401 }) : store.fetch(input, init);
+    expect(await getTransaction(env, "2000", NOW, refusingProduction)).toMatchObject({ environment: "Sandbox" });
+    // Unknown to the sandbox too: not found, not a fault of ours.
+    expect(await getTransaction(env, "2999", NOW, refusingProduction)).toBeNull();
+    // With the sandbox off, the refusal is all there is.
+    await expect(getTransaction({ ...env, APP_STORE_SANDBOX: "off" }, "2000", NOW, refusingProduction)).rejects.toMatchObject({
+      reason: "misconfigured",
+      status: 401,
+    });
+  });
+
   it("refuses sandbox purchases when they are turned off", async () => {
     store.transactions.set("2000", { transactionId: "2000", productId: "moments.host_50", purchaseDate: NOW, environment: "Sandbox" });
     expect(await getTransaction({ ...env, APP_STORE_SANDBOX: "off" }, "2000", NOW, store.fetch)).toBeNull();

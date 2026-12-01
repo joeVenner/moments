@@ -42,7 +42,9 @@ export type AppStoreFailure =
 export class AppStoreError extends Error {
   constructor(
     readonly reason: AppStoreFailure,
-    detail: string
+    detail: string,
+    /** Apple's HTTP status, when it answered: safe to log. */
+    readonly status?: number
   ) {
     super(`App Store Server API: ${detail}`);
     this.name = "AppStoreError";
@@ -113,8 +115,8 @@ async function get(
     throw new AppStoreError("unavailable", "no answer from Apple");
   }
   if (response.status === 404) return null;
-  if (response.status === 401 || response.status === 403) throw new AppStoreError("misconfigured", `Apple answered ${response.status}`);
-  if (!response.ok) throw new AppStoreError("unavailable", `Apple answered ${response.status}`);
+  if (response.status === 401 || response.status === 403) throw new AppStoreError("misconfigured", `Apple answered ${response.status}`, response.status);
+  if (!response.ok) throw new AppStoreError("unavailable", `Apple answered ${response.status}`, response.status);
   try {
     const parsed: unknown = await response.json();
     if (typeof parsed === "object" && parsed !== null) return parsed as Record<string, unknown>;
@@ -182,11 +184,25 @@ export async function getTransaction(
   fetcher: typeof fetch = fetch
 ): Promise<AppleTransaction | null> {
   if (!TRANSACTION_ID.test(transactionId)) return null;
+  // Apple's production API refuses (401) every request for an app that has
+  // never been on sale, with credentials the sandbox accepts. So a refusal
+  // there doesn't end the search: only when no store accepts us is it ours.
+  let refusal: AppStoreError | null = null;
+  let wasAccepted = false;
   for (const [environment, host] of hosts(env)) {
-    const body = await get(env, host, `/inApps/v1/transactions/${transactionId}`, now, fetcher);
+    let body: Record<string, unknown> | null;
+    try {
+      body = await get(env, host, `/inApps/v1/transactions/${transactionId}`, now, fetcher);
+    } catch (error) {
+      if (!(error instanceof AppStoreError) || error.reason !== "misconfigured" || error.status === undefined) throw error;
+      refusal = error;
+      continue;
+    }
+    wasAccepted = true;
     if (!body) continue;
     return parseTransaction(body.signedTransactionInfo, environment);
   }
+  if (refusal && !wasAccepted) throw refusal;
   return null;
 }
 
