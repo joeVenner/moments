@@ -96,6 +96,8 @@ async function credentialTag(secret: string, username: string, password: string)
  * Apple host's follows only the server secret. An admin's (Apple sign-in,
  * operator role) also follows the list of admins: changing the list ends
  * every admin's session, and only those still on it can sign in again.
+ * Changing the admin password does not end an admin's Apple session: the
+ * list (or the server secret) is what ends those.
  */
 async function sessionTag(env: HostCredentialsEnv, subject: HostSubject, role: HostRole): Promise<string | null> {
   const secret = env.EVENT_ACCESS_SECRET;
