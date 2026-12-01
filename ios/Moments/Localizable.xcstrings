@@ -3258,16 +3258,6 @@
         }
       }
     },
-    "Password" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mot de passe"
-          }
-        }
-      }
-    },
     "Past" : {
       "localizations" : {
         "fr" : {
@@ -4240,16 +4230,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Déconnecter tout le monde ?"
-          }
-        }
-      }
-    },
-    "Sign in" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se connecter"
           }
         }
       }
@@ -5600,26 +5580,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Envois, 14 derniers jours"
-          }
-        }
-      }
-    },
-    "Use an admin login" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Utiliser un identifiant administrateur"
-          }
-        }
-      }
-    },
-    "Username" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Identifiant"
           }
         }
       }

@@ -42,6 +42,7 @@ import { withGuestMediaGrant, withGuestMediaGrants } from "../mediaAccess";
 import type { Env, EventRow } from "../types";
 import {
   bearerToken,
+  appleSessionOwner,
   createHostSession,
   deleteHostSession,
   type HostSession,
@@ -1039,7 +1040,8 @@ v1.openapi(appleSignInRoute, async (c) => {
     return c.json(unavailable, 503);
   }
   const { userId } = await findOrCreateAppleUser(c.env.DB, c.env, identity);
-  const { token, session } = await createHostSession(c.env.DB, c.env, new Date(), { userId, subject: "apple", role: "host" });
+  // An admin gets the operator's session; everyone else their own.
+  const { token, session } = await createHostSession(c.env.DB, c.env, new Date(), appleSessionOwner(c.env, userId));
   return c.json({ token, token_type: "Bearer", ...sessionWire(session) }, 201);
 });
 

@@ -251,11 +251,6 @@ private let invite = String(repeating: "ab12", count: 16)
         #expect(HostSignInView.appleStep(.success("c0de")) == .send(code: "c0de"))
     }
 
-    @Test func aSignInErrorStaysWhenTheFormEmptiesThePassword() {
-        #expect(!HostSignInView.passwordEditClearsFailure(""))
-        #expect(HostSignInView.passwordEditClearsFailure("a"))
-    }
-
     @Test func newEventProblemsAreWordedInOrderAndMissingFieldsStaySilent() {
         let messages = HostEventFormText.messages(for: [.titleMissing, .typeMissing, .endBeforeStart, .titleTooLong])
         #expect(messages.count == 2)
