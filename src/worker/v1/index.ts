@@ -1064,7 +1064,7 @@ const STORE_UNAVAILABLE = { error: "The App Store can't be reached right now. Tr
 function storeFailure(error: unknown): typeof STORE_UNAVAILABLE {
   if (!(error instanceof AppStoreError)) throw error;
   const log = error.reason === "misconfigured" ? console.error : console.warn;
-  log(JSON.stringify({ scope: "store", event: "app_store_call_failed", reason: error.reason }));
+  log(JSON.stringify({ scope: "store", event: "app_store_call_failed", reason: error.reason, status: error.status ?? null }));
   return STORE_UNAVAILABLE;
 }
 
