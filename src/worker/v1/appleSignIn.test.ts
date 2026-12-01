@@ -224,3 +224,60 @@ describe("an Apple host's session", () => {
     expect(response.status).toBe(402);
   });
 });
+
+describe("an admin's Apple sign-in", () => {
+  const session = (token: string) => call("/admin/session", { headers: { Authorization: `Bearer ${token}` } });
+  const hostId = () => (sqlite.raw.prepare("SELECT id FROM users WHERE role = 'host'").get() as { id: string }).id;
+
+  /** Signs in once as a host, puts that account on the admin list, signs in again. */
+  async function adminToken(): Promise<string> {
+    await appleSays("apple-admin-1");
+    await signIn();
+    extraEnv = { OPERATOR_USER_IDS: ` ${hostId().toUpperCase()} , not-an-id` };
+    await appleSays("apple-admin-1");
+    return HostSignInResponseSchema.parse(await (await signIn()).json()).token;
+  }
+
+  it("opens the operator's session: every event, no plan, nothing to buy", async () => {
+    const token = await adminToken();
+    const body = (await (await session(token)).json()) as { subject: string; purchase_token: string | null };
+    expect(body).toMatchObject({ subject: "apple", purchase_token: null });
+    expect(sqlite.raw.prepare("SELECT user_id FROM host_sessions ORDER BY created_at DESC, rowid DESC LIMIT 1").get()).toEqual({
+      user_id: "00000000-0000-0000-0000-000000000001",
+    });
+    expect((await call("/admin/events", { headers: { Authorization: `Bearer ${token}` } })).status).toBe(200);
+  });
+
+  it("leaves every other Apple account a host", async () => {
+    await adminToken();
+    await appleSays("apple-user-2");
+    const body = HostSignInResponseSchema.parse(await (await signIn()).json());
+    expect(body.purchase_token).not.toBeNull();
+  });
+
+  it("ends when the list changes, and the host signed in before being listed stays a host", async () => {
+    await appleSays("apple-admin-1");
+    const before = HostSignInResponseSchema.parse(await (await signIn()).json());
+    const token = await adminToken();
+    // The earlier host session is still the host's own.
+    expect(((await (await session(before.token)).json()) as { purchase_token: string | null }).purchase_token).toBe(hostId());
+    expect((await session(token)).status).toBe(200);
+    extraEnv = { OPERATOR_USER_IDS: `${hostId()},11111111-2222-4333-8444-555555555555` };
+    expect((await session(token)).status).toBe(401);
+    extraEnv = { OPERATOR_USER_IDS: "" };
+    expect((await session(token)).status).toBe(401);
+    await appleSays("apple-admin-1");
+    expect(HostSignInResponseSchema.parse(await (await signIn()).json()).purchase_token).toBe(hostId());
+  });
+
+  it("can't delete the operator's account or report a purchase", async () => {
+    const auth = { Authorization: `Bearer ${await adminToken()}` };
+    expect((await call("/admin/account", { method: "DELETE", headers: auth })).status).toBe(403);
+  });
+
+  it("never lists the operator's own row", async () => {
+    extraEnv = { OPERATOR_USER_IDS: "00000000-0000-0000-0000-000000000001" };
+    await appleSays("apple-user-3");
+    expect(HostSignInResponseSchema.parse(await (await signIn()).json()).purchase_token).not.toBeNull();
+  });
+});

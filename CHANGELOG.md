@@ -178,6 +178,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Admin privacy controls warn that saving a new PIN signs every guest out and replaces the invitation link.
 
 ### Changed
+- Admins now sign in with Apple like every host. The server opens the operator's session for the account ids listed in `OPERATOR_USER_IDS`; changing the list ends every admin's session. The app no longer has an admin username and password form (the web dashboard keeps its login).
 - iOS: the event's counts and the guest's points now sit on the banner, which is taller; the points pill no longer shows the avatar, and the photos start right under the section switcher.
 - iOS: the first-launch welcome is now three full-screen pictures (scan, share, keep) with Next and Skip, ending in Join an event or Host an event.
 - iOS: the app opens on a landing page for anyone not signed in: a hero photo, Join an event, My events and Log in, a sample event to try, the kinds of events it suits, how it works and a link box. The tab bar is gone there.

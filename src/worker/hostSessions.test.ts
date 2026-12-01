@@ -70,9 +70,18 @@ describe("host sessions", () => {
   it("returns the session's own user, not the operator", async () => {
     const hostId = "6f1c2a0e-1b2c-4d3e-8f90-123456789abc";
     sqlite.raw.prepare("INSERT INTO users (id, role) VALUES (?, 'host')").run(hostId);
-    const { token, session } = await createHostSession(sqlite.db, ENV, now);
-    sqlite.raw.prepare("UPDATE host_sessions SET user_id = ?").run(hostId);
+    const { token, session } = await createHostSession(sqlite.db, ENV, now, { userId: hostId, subject: "apple", role: "host" });
     expect(await resolveHostSession(sqlite.db, ENV, token, now)).toEqual({ ...session, userId: hostId, role: "host" });
+  });
+
+  it("refuses an Apple host's session moved onto the operator", async () => {
+    const hostId = "6f1c2a0e-1b2c-4d3e-8f90-123456789abc";
+    sqlite.raw.prepare("INSERT INTO users (id, role) VALUES (?, 'host')").run(hostId);
+    const apple = await createHostSession(sqlite.db, ENV, now, { userId: hostId, subject: "apple", role: "host" });
+    sqlite.raw.prepare("UPDATE host_sessions SET user_id = ?").run(OPERATOR_USER_ID);
+    // Even with admins listed: the tag was made for a host.
+    const withAdmins = { ...ENV, OPERATOR_USER_IDS: hostId };
+    expect(await resolveHostSession(sqlite.db, withAdmins, apple.token, now)).toBeNull();
   });
 
   it("refuses a session that belongs to no user (opened by code older than 0023)", async () => {

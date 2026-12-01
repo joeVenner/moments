@@ -52,6 +52,8 @@ export interface Env {
   APPLE_SIWA_PRIVATE_KEY?: string;
   /** Encrypts stored Apple refresh tokens: a random string of 32+ characters, separate from EVENT_ACCESS_SECRET. */
   APPLE_TOKEN_ENCRYPTION_KEY?: string;
+  /** Account ids of the hosts who are admins (comma-separated); see hostSessions.ts. */
+  OPERATOR_USER_IDS?: string;
   /** App Store Server API (appStoreApi.ts). All three set = purchases can be checked with Apple; else 503. */
   APP_STORE_ISSUER_ID?: string;
   APP_STORE_KEY_ID?: string;

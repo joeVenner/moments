@@ -20,6 +20,30 @@ export interface HostCredentialsEnv {
   ADMIN_PASSWORD?: string;
   /** Keys the credential tag; sessions are unavailable without it. */
   EVENT_ACCESS_SECRET?: string;
+  /**
+   * Account ids (`users.id`, comma-separated) of the hosts who are admins:
+   * signing in with Apple opens the operator's session for them.
+   */
+  OPERATOR_USER_IDS?: string;
+}
+
+const USER_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** The admins' account ids, sorted; anything that isn't an account id is dropped. */
+export function operatorUserIds(env: HostCredentialsEnv): string[] {
+  const ids = (env.OPERATOR_USER_IDS ?? "")
+    .split(",")
+    .map((id) => id.trim().toLowerCase())
+    // The operator's own row is never an Apple account.
+    .filter((id) => USER_ID_PATTERN.test(id) && id !== OPERATOR_USER_ID);
+  return [...new Set(ids)].sort();
+}
+
+/** Whose session an Apple sign-in opens: the operator's for an admin, else the host's own. */
+export function appleSessionOwner(env: HostCredentialsEnv, userId: string): HostSessionOwner {
+  return operatorUserIds(env).includes(userId)
+    ? { userId: OPERATOR_USER_ID, subject: "apple", role: "operator" }
+    : { userId, subject: "apple", role: "host" };
 }
 
 export interface HostSession {
@@ -69,14 +93,19 @@ async function credentialTag(secret: string, username: string, password: string)
  * The tag a live session of this kind must carry, or null when that kind of
  * sign-in is not set up. The operator's follows the admin credentials, so
  * changing the password ends the operator's sessions and nobody else's. An
- * Apple host's follows only the server secret.
+ * Apple host's follows only the server secret. An admin's (Apple sign-in,
+ * operator role) also follows the list of admins: changing the list ends
+ * every admin's session, and only those still on it can sign in again.
  */
-async function sessionTag(env: HostCredentialsEnv, subject: HostSubject): Promise<string | null> {
+async function sessionTag(env: HostCredentialsEnv, subject: HostSubject, role: HostRole): Promise<string | null> {
   const secret = env.EVENT_ACCESS_SECRET;
   if (!secret) return null;
   if (subject === "apple") {
+    const admins = operatorUserIds(env);
+    if (role === "operator" && admins.length === 0) return null;
+    const message = role === "operator" ? `host-apple-operator:${admins.join(",")}` : "host-apple-session";
     const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-    return toHex(await crypto.subtle.sign("HMAC", key, encoder.encode("host-apple-session")));
+    return toHex(await crypto.subtle.sign("HMAC", key, encoder.encode(message)));
   }
   if (!env.ADMIN_USER || !env.ADMIN_PASSWORD) return null;
   return credentialTag(secret, env.ADMIN_USER, env.ADMIN_PASSWORD);
@@ -102,7 +131,7 @@ export async function createHostSession(
   now: Date = new Date(),
   owner: HostSessionOwner = OPERATOR
 ): Promise<{ token: string; session: HostSession }> {
-  const tag = await sessionTag(env, owner.subject);
+  const tag = await sessionTag(env, owner.subject, owner.role);
   if (!tag) throw new Error("host sign-in is not configured");
   const token = TOKEN_PREFIX + base64UrlEncode(crypto.getRandomValues(new Uint8Array(32)));
   const session: HostSession = {
@@ -148,7 +177,7 @@ export async function resolveHostSession(
     .bind(await hashToken(token), sqlTimestamp(now))
     .first<{ id: string; subject: HostSubject; user_id: string; role: HostRole; credential_tag: string; expires_at: string; created_at: string }>();
   if (!row) return null;
-  const tag = await sessionTag(env, row.subject);
+  const tag = await sessionTag(env, row.subject, row.role);
   if (!tag || !timingSafeEqual(row.credential_tag, tag)) return null;
   return { id: row.id, subject: row.subject, userId: row.user_id, role: row.role, expiresAt: row.expires_at, createdAt: row.created_at };
 }

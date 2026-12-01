@@ -26,24 +26,16 @@ struct AppleSignInNonce: Equatable {
     }
 }
 
-/// The host's sign-in, shown as a sheet from home: Sign in with Apple, and
-/// the event admin login behind "Use an admin login".
+/// The host's sign-in, shown as a sheet from home: Sign in with Apple.
+/// Admins sign in the same way; the server knows their accounts.
 struct HostSignInView: View {
     let account: HostAccount
     let onSignedIn: () -> Void
     let onCancel: () -> Void
 
-    @State private var username = ""
-    @State private var password = ""
     @State private var failure: HostAccount.SignInFailure?
-    /// Whether `failure` came from the Apple button (its message sits under it).
-    @State private var isAppleFailure = false
-    @State private var isShowingAdminLogin = false
     /// The nonce of the Apple request in flight.
     @State private var appleNonce: AppleSignInNonce?
-    @FocusState private var focus: Field?
-
-    private enum Field { case username, password }
 
     var body: some View {
         ScrollView { form }
@@ -51,17 +43,6 @@ struct HostSignInView: View {
         .scrollDismissesKeyboard(.interactively)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(MomentsColor.background.ignoresSafeArea())
-        .onChange(of: username) { failure = nil }
-        .onChange(of: password) { _, new in
-            if Self.passwordEditClearsFailure(new) { failure = nil }
-        }
-        .onChange(of: isShowingAdminLogin) {
-            guard isShowingAdminLogin else { return }
-            // After this update: the field doesn't exist until then.
-            Task { @MainActor in focus = .username }
-        }
-        // Never leave a typed password behind.
-        .onDisappear { password = "" }
         // A sign-in can't be walked away from half-way.
         .interactiveDismissDisabled(account.isSigningIn)
         .privacyShielded()
@@ -94,20 +75,12 @@ struct HostSignInView: View {
             .clipShape(RoundedRectangle(cornerRadius: Radius.control))
             .disabled(account.isSigningIn)
             .opacity(account.isSigningIn ? 0.5 : 1)
-            if let failure, isAppleFailure {
-                failureText(failure)
+            if account.isSigningIn {
+                ProgressView().tint(MomentsColor.text)
+                    .accessibilityLabel(Text("Signing in"))
             }
-            if isShowingAdminLogin {
-                adminLogin
-            } else {
-                Button("Use an admin login") { isShowingAdminLogin = true }
-                    // Plain: orange stays for the one main action.
-                    .buttonStyle(.plain)
-                    .underline()
-                    .font(MomentsFont.body(.subheadline))
-                    .foregroundStyle(MomentsColor.textMuted)
-                    .frame(minHeight: Radius.minimumTapTarget)
-                    .disabled(account.isSigningIn)
+            if let failure {
+                failureText(failure)
             }
             Button("Cancel", action: onCancel)
                 .buttonStyle(.momentsSecondary)
@@ -115,35 +88,6 @@ struct HostSignInView: View {
         }
         .padding(Spacing.lg)
         .padding(.top, Spacing.xl)
-    }
-
-    /// The event admin's username and password.
-    @ViewBuilder private var adminLogin: some View {
-            TextField(text: $username, prompt: Text("Username").foregroundStyle(MomentsColor.textMuted)) { Text("Username") }
-                .credentialInput(.username)
-                .submitLabel(.next)
-                .focused($focus, equals: .username)
-                .onSubmit { focus = .password }
-                .momentsField()
-            SecureField(text: $password, prompt: Text("Password").foregroundStyle(MomentsColor.textMuted)) { Text("Password") }
-                .credentialInput(.password)
-                .submitLabel(.go)
-                .focused($focus, equals: .password)
-                .onSubmit(signIn)
-                .momentsField()
-            if let failure, !isAppleFailure {
-                failureText(failure)
-            }
-            Button(action: signIn) {
-                if account.isSigningIn {
-                    ProgressView().tint(MomentsColor.text)
-                        .accessibilityLabel(Text("Signing in"))
-                } else {
-                    Text("Sign in")
-                }
-            }
-            .buttonStyle(.momentsPrimary)
-            .disabled(!canSubmit)
     }
 
     private func failureText(_ failure: HostAccount.SignInFailure) -> some View {
@@ -176,7 +120,6 @@ struct HostSignInView: View {
     }
 
     private func show(_ reason: HostAccount.SignInFailure) {
-        isAppleFailure = true
         failure = reason
         AccessibilityNotification.Announcement(Self.message(for: reason)).post()
     }
@@ -205,35 +148,6 @@ struct HostSignInView: View {
     }
 
 
-    private var canSubmit: Bool {
-        !account.isSigningIn && !username.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !password.isEmpty
-    }
-
-    private func signIn() {
-        guard canSubmit else { return }
-        Task {
-            switch await account.signIn(username: username, password: password) {
-            case .signedIn:
-                password = ""
-                onSignedIn()
-            case let .failed(reason):
-                password = ""
-                isAppleFailure = false
-                failure = reason
-                focus = .password
-                AccessibilityNotification.Announcement(Self.message(for: reason)).post()
-            case .ignored:
-                break
-            }
-        }
-    }
-
-    /// A failed sign-in empties the password itself; only typing a new one
-    /// should take the message away, or it would never be seen.
-    static func passwordEditClearsFailure(_ password: String) -> Bool {
-        !password.isEmpty
-    }
-
     static func message(for failure: HostAccount.SignInFailure) -> String {
         switch failure {
         case .invalidCredentials: String(localized: "Incorrect username or password.")
@@ -245,22 +159,5 @@ struct HostSignInView: View {
         case .appleRejected: String(localized: "Apple sign-in didn't complete. Try again.")
         case .appleUnavailable: String(localized: "Apple isn't answering right now. Try again in a moment.")
         }
-    }
-}
-
-private enum CredentialKind { case username, password }
-
-private extension View {
-    @ViewBuilder func credentialInput(_ kind: CredentialKind) -> some View {
-        #if os(iOS)
-        switch kind {
-        case .username:
-            textContentType(.username).textInputAutocapitalization(.never).autocorrectionDisabled()
-        case .password:
-            textContentType(.password)
-        }
-        #else
-        self
-        #endif
     }
 }
