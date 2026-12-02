@@ -21,7 +21,9 @@ import Testing
             "text": Palette.text, "text-muted": Palette.textMuted, "accent": Palette.accent,
             "accent-dark": Palette.accentPressed,
         ]
-        #expect(Set(web.keys) == Set(native.keys))
+        // The landing page's own colours: the app has nothing drawn in them.
+        let webOnly: Set<String> = ["bg-deep", "ring", "ring-strong"]
+        #expect(Set(web.keys).subtracting(webOnly) == Set(native.keys))
         for (token, rgb) in native {
             #expect(web[token] == String(format: "%02x%02x%02x", rgb.red, rgb.green, rgb.blue), "--color-\(token)")
         }

@@ -13,7 +13,7 @@ CODE_SIGN_STYLE = Automatic
 
 // Shared by the app, the App Clip and any extension (they must match).
 MARKETING_VERSION = 0.1.0
-CURRENT_PROJECT_VERSION = 2
+CURRENT_PROJECT_VERSION = 3
 
 SDKROOT = iphoneos
 SUPPORTED_PLATFORMS = iphoneos iphonesimulator
