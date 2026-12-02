@@ -1,15 +1,13 @@
-import CoreTransferable
 import DesignSystem
 import MomentsDomain
 import SwiftUI
-import UniformTypeIdentifiers
 
 /// An A6 flyer for the host to print or send: the event's name, the QR code
 /// and its link. Printed pages are inverted (the light text token as paper,
 /// the page token as ink) so a print costs little ink and stays on theme.
 /// The PIN is never printed: the app doesn't know it, and a flyer on a wall
 /// is public.
-struct EventFlyer: Transferable {
+struct EventFlyer {
     let title: String
     let slug: String
     let url: URL
@@ -33,14 +31,8 @@ struct EventFlyer: Transferable {
         return safe.isEmpty ? "flyer.pdf" : "\(safe.prefix(80))-flyer.pdf"
     }
 
-    static var transferRepresentation: some TransferRepresentation {
-        FileRepresentation(exportedContentType: .pdf) { flyer in
-            SentTransferredFile(try await flyer.writePDF())
-        }
-    }
-
     /// Renders the flyer into a one-page PDF in its own temporary folder, so
-    /// two shares never write the same file (the system clears tmp).
+    /// two prints never write the same file (the system clears tmp).
     @MainActor func writePDF() throws -> URL {
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

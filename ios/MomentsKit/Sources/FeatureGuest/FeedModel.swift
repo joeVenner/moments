@@ -39,7 +39,14 @@ public final class FeedModel {
         case notHosted
     }
 
-    public static let pageSize = 60
+    /// What opening the feed asks for: a screenful of the grid and two rows
+    /// more, so nothing else is fetched until the guest scrolls. Only the
+    /// cells on screen download their thumbnail.
+    public static let firstPageSize = 18
+    /// Each older page, asked for as the guest nears the end.
+    public static let pageSize = 30
+    /// How close to the end (two rows of the grid) a cell starts the next page.
+    static let olderPageDistance = 6
     /// Changes batches drained per poll before waiting for the next one.
     static let maxBatchesPerPoll = 5
 
@@ -221,7 +228,7 @@ public final class FeedModel {
     /// away doesn't cancel it.
     @discardableResult
     public func loadOlderIfNeeded(near moment: Moment) -> Task<Void, Never>? {
-        guard let last = moments.last, moments.count <= 12 || moment.seq <= moments[moments.count - 12].seq,
+        guard let last = moments.last, moments.count <= Self.olderPageDistance || moment.seq <= moments[moments.count - Self.olderPageDistance].seq,
               moment.seq >= last.seq
         else { return nil }
         return startLoadingOlder()
@@ -342,7 +349,7 @@ public final class FeedModel {
 
     private func replaceWithFirstPage(revealAll: Bool) async throws {
         let page = try await service.feedPage(
-            slug: slug.value, before: nil, limit: Self.pageSize, credentials: credentials()
+            slug: slug.value, before: nil, limit: Self.firstPageSize, credentials: credentials()
         )
         generation += 1
         feed.replace(withFirstPage: page.moments, nextBefore: page.nextBefore, cursor: page.cursor)

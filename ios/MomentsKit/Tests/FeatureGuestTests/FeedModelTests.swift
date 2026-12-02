@@ -103,9 +103,14 @@ private func makeModel(store: InMemoryEventCredentialStore = .init()) -> (FeedMo
         service.pageResults = [.success(page(41...60, nextBefore: 41)), .success(page(21...40, nextBefore: nil))]
         await model.loadFirstPage()
         #expect(model.loadOlderIfNeeded(near: moment(60)) == nil)
+        // Seven from the end: still more than two rows away.
+        #expect(model.loadOlderIfNeeded(near: moment(47)) == nil)
         #expect(service.pageCalls.count == 1)
-        await model.loadOlderIfNeeded(near: moment(45))?.value
+        await model.loadOlderIfNeeded(near: moment(46))?.value
         #expect(service.pageCalls.last?.before == 41)
+        // A small first page; older ones only on scrolling, a little larger.
+        #expect(service.pageLimits == [FeedModel.firstPageSize, FeedModel.pageSize])
+        #expect(FeedModel.firstPageSize < FeedModel.pageSize)
         #expect(model.moments.count == 40)
         #expect(!model.canLoadOlder)
         await model.loadOlder()
