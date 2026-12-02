@@ -178,6 +178,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Admin privacy controls warn that saving a new PIN signs every guest out and replaces the invitation link.
 
 ### Changed
+- iOS: an event's feed first loads 18 moments (was 60) and fetches older ones, 30 at a time, only as the guest scrolls to within two rows of the end. Grid cells still show thumbnails only.
 - Admins now sign in with Apple like every host. The server opens the operator's session for the account ids listed in `OPERATOR_USER_IDS`; changing the list ends every admin's session. The app no longer has an admin username and password form (the web dashboard keeps its login).
 - iOS: the event's counts and the guest's points now sit on the banner, which is taller; the points pill no longer shows the avatar, and the photos start right under the section switcher.
 - iOS: the first-launch welcome is now three full-screen pictures (scan, share, keep) with Next and Skip, ending in Join an event or Host an event.
@@ -200,6 +201,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Website uploads now belong to the guest who made them. A guest who joined always uploads under their own nickname, whatever name the page sends, so nobody can post photos as someone else. Once guest identities are required, the website refuses uploads from visitors who haven't joined, before anything is stored.
 - Hearts now belong to the guest, not the device. A guest who joined reacts as themselves on the website and in the app: the server decides whose heart it is, so a client can no longer send hearts on another guest's behalf, and a guest sees their hearts on every device where they joined. Leaving an event takes back that guest's hearts. Clients without a guest identity keep their device id only until guest identities are required.
 ### Fixed
+- iOS: "Print flyer" opens the print dialog with the flyer ready, instead of a share sheet that never got as far as printing.
 - Server: a sandbox purchase is confirmed even when Apple's production API refuses the request, which it does for an app that has never been on sale. Before, the refusal stopped the lookup and no test purchase could be confirmed.
 - Server: a host with two subscriptions keeps hosting when the first one ends. The second takes over at once, and every subscription on record is checked with Apple before a plan's events are purged.
 - iOS: a failed host sign-in now shows its message (wrong password, too many attempts, offline). The form emptied the password after a failure, and that edit cleared the message before it was seen.

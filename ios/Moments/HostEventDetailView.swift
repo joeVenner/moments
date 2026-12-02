@@ -20,6 +20,7 @@ struct HostEventDetailView: View {
     @Environment(\.openURL) private var openURL
     @State private var isConfirmingInviteCopy = false
     @State private var didCopyInvite = false
+    @State private var flyerFailed = false
     @State private var editing: HostEventEdit?
     @State private var isDownloading = false
     /// The first appearance loads through `.task`; later ones reload.
@@ -249,6 +250,26 @@ struct HostEventDetailView: View {
         }
     }
 
+    /// Opens the system's print dialog on the flyer, rendered first. (A share
+    /// sheet handed a flyer to render later never got as far as printing.)
+    /// The dialog's own share button sends the PDF instead of printing it.
+    private func printFlyer(_ share: EventShareLinks) {
+        let flyer = EventFlyer(event: event, url: share.eventURL)
+        do {
+            let file = try flyer.writePDF()
+            let info = UIPrintInfo(dictionary: nil)
+            info.jobName = flyer.fileName
+            info.outputType = .general
+            let printer = UIPrintInteractionController.shared
+            printer.printInfo = info
+            printer.printingItem = file
+            flyerFailed = false
+            printer.present(animated: true)
+        } catch {
+            flyerFailed = true
+        }
+    }
+
     private func shareSection(_ share: EventShareLinks) -> some View {
         VStack(spacing: Spacing.md) {
             EventQRCodeView(url: share.eventURL)
@@ -262,15 +283,18 @@ struct HostEventDetailView: View {
                 Label("Share the event link", systemImage: "square.and.arrow.up")
             }
             .buttonStyle(.momentsPrimary)
-            // Print is in the share sheet; the flyer carries the plain link,
-            // never the invite (it may hang on a wall).
-            ShareLink(
-                item: EventFlyer(event: event, url: share.eventURL),
-                preview: SharePreview(Text("Event flyer"))
-            ) {
+            // The flyer carries the plain link, never the invite (it may
+            // hang on a wall).
+            Button { printFlyer(share) } label: {
                 Label("Print flyer", systemImage: "printer")
             }
             .buttonStyle(.momentsSecondary)
+            if flyerFailed {
+                Text("The flyer couldn't be prepared. Try again.")
+                    .font(MomentsFont.caption())
+                    .foregroundStyle(MomentsColor.textMuted)
+                    .multilineTextAlignment(.center)
+            }
             if share.inviteURL != nil {
                 Button { isConfirmingInviteCopy = true } label: {
                     Label(didCopyInvite ? "Invite link copied" : "Copy invite link", systemImage: "key")

@@ -1803,17 +1803,6 @@
         }
       }
     },
-    "Event flyer" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Affiche de l'événement"
-          }
-        }
-      }
-    },
     "Event link" : {
       "localizations" : {
         "fr" : {
@@ -4672,6 +4661,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le fichier n'est plus sur cet appareil."
+          }
+        }
+      }
+    },
+    "The flyer couldn't be prepared. Try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'affiche n'a pas pu être préparée. Réessayez."
           }
         }
       }

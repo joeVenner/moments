@@ -17,6 +17,7 @@ final class FakeService: MomentsService, @unchecked Sendable {
     private(set) var joinCalls: [(nickname: String, credentials: EventCredentials)] = []
     private(set) var joinAvatarSeeds: [String?] = []
     private(set) var pageCalls: [(before: Int?, credentials: EventCredentials)] = []
+    private(set) var pageLimits: [Int?] = []
     private(set) var changesCalls: [Int] = []
     var reactionResults: [Result<ReactionState, Error>] = []
     var highlightsResults: [Result<[Moment], Error>] = []
@@ -85,7 +86,7 @@ final class FakeService: MomentsService, @unchecked Sendable {
     var beforePage: (@Sendable (_ before: Int?) async -> Void)?
 
     func feedPage(slug: String, before: Int?, limit: Int?, credentials: EventCredentials) async throws -> FeedPage {
-        let result = lock.withLock { pageCalls.append((before, credentials)); return pageResults.removeFirst() }
+        let result = lock.withLock { pageCalls.append((before, credentials)); pageLimits.append(limit); return pageResults.removeFirst() }
         if let beforePage { await beforePage(before) }
         try Task.checkCancellation()
         return try result.get()
