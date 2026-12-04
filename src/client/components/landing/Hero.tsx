@@ -144,7 +144,7 @@ export function Hero({ onWatchFilm }: HeroProps) {
   const hostLabel = APP_STORE_URL ? t("landingAppStore") : t("landingHostCta");
 
   return (
-    <header id="top" className="relative isolate -mt-[68px] flex min-h-[100dvh] flex-col justify-end overflow-hidden pt-[68px]">
+    <section id="top" aria-labelledby="hero-title" className="relative isolate -mt-[68px] flex min-h-[100dvh] flex-col justify-end overflow-hidden pt-[68px]">
       <div aria-hidden className="absolute inset-0 -z-10 bg-[var(--color-bg-deep)]">
         {background.isEnabled ? (
           <video
@@ -173,8 +173,8 @@ export function Hero({ onWatchFilm }: HeroProps) {
             <span className="mt-[6.5px] h-2 w-2 shrink-0 rounded-full bg-[var(--color-accent)]" />
             {t("landingEyebrow")}
           </p>
-          <h1 className="m-0 max-w-[1020px] text-balance font-display text-[clamp(40px,6.4vw,88px)] leading-[1.02] font-semibold tracking-[-0.03em]">
-            <span className="block">{t("landingHeroTitle1")}</span>
+          <h1 id="hero-title" className="m-0 max-w-[1020px] text-balance font-display text-[clamp(40px,6.4vw,88px)] leading-[1.02] font-semibold tracking-[-0.03em]">
+            <span className="block">{t("landingHeroTitle1")}</span>{" "}
             <span className="block text-[var(--color-accent)]">{t("landingHeroTitle2")}</span>
           </h1>
         </div>
@@ -216,6 +216,6 @@ export function Hero({ onWatchFilm }: HeroProps) {
           ) : null}
         </div>
       </div>
-    </header>
+    </section>
   );
 }

@@ -18,6 +18,7 @@ interface FilmDialogProps {
 export function FilmDialog({ isOpen, onClose }: FilmDialogProps) {
   const { t } = useI18n();
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const pressTargetRef = useRef<EventTarget | null>(null);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -28,7 +29,10 @@ export function FilmDialog({ isOpen, onClose }: FilmDialogProps) {
 
   /** A click on the dimmed area around the film lands on the dialog itself. */
   function handleBackdropClick(event: MouseEvent<HTMLDialogElement>) {
-    if (event.target === event.currentTarget) onClose();
+    // A drag that starts on the player's controls and ends outside also "clicks" the dialog.
+    const didPressStartOnBackdrop = pressTargetRef.current === event.currentTarget;
+    pressTargetRef.current = null;
+    if (didPressStartOnBackdrop && event.target === event.currentTarget) onClose();
   }
 
   return (
@@ -36,8 +40,11 @@ export function FilmDialog({ isOpen, onClose }: FilmDialogProps) {
       ref={dialogRef}
       aria-label={t("landingFilmTitle")}
       onClose={onClose}
+      onPointerDown={(event) => {
+        pressTargetRef.current = event.target;
+      }}
       onClick={handleBackdropClick}
-      className="landing-film m-auto w-[min(1120px,calc(100vw-32px))] max-w-none bg-transparent p-0 text-[var(--color-text)]"
+      className="landing-film m-auto w-[min(1120px,calc(100vw-32px))] max-w-none bg-transparent p-1 text-[var(--color-text)]"
     >
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-4">
@@ -58,7 +65,7 @@ export function FilmDialog({ isOpen, onClose }: FilmDialogProps) {
             controls
             autoPlay
             playsInline
-            className="aspect-video w-full rounded-[20px] border border-[var(--color-border)] bg-[var(--color-bg-deep)]"
+            className="aspect-video max-h-[calc(100dvh-110px)] w-full rounded-[20px] border border-[var(--color-border)] bg-[var(--color-bg-deep)]"
           />
         ) : null}
       </div>

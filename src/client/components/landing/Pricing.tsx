@@ -10,7 +10,7 @@ const CHOOSE = "flex h-12 items-center justify-center rounded-[14px] border text
 export function Pricing() {
   const { t, lang } = useI18n();
   return (
-    <section id="pricing" aria-labelledby="pricing-title" className="scroll-mt-16">
+    <section id="pricing" aria-labelledby="pricing-title" className="scroll-mt-[68px]">
       <div className={`${CONTAINER} flex flex-col gap-12 py-24 lg:py-28`}>
         <Reveal className="grid gap-x-16 gap-y-5 lg:grid-cols-12 lg:items-end">
           <h2 id="pricing-title" className={`${SECTION_TITLE} lg:col-span-7`}>
@@ -68,7 +68,7 @@ export function Pricing() {
             <h3 className="m-0 text-[19px] font-semibold">{t("landingIncludesTitle")}</h3>
             <p className="m-0 text-sm leading-[1.55] text-[var(--color-text-muted)]">{t("landingPricingNote")}</p>
           </div>
-          <ul className="m-0 grid list-none gap-x-10 gap-y-4 p-0 sm:grid-cols-2 lg:col-span-8">
+          <ul role="list" className="m-0 grid list-none gap-x-10 gap-y-4 p-0 sm:grid-cols-2 lg:col-span-8">
             {INCLUDES.map((item) => (
               <li key={item} className="flex gap-3 border-t border-[var(--color-border)] pt-4 text-base leading-6">
                 <CheckIcon className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[var(--color-accent)]" />

@@ -25,7 +25,7 @@ export function Problem() {
           <p className="m-0 max-w-[44ch] text-pretty text-lg leading-[1.55] text-[var(--color-text-muted)]">{t("landingProblemBody")}</p>
         </Reveal>
 
-        <ul className="m-0 flex list-none flex-col gap-5 p-0 lg:col-span-5 lg:col-start-8 lg:pt-3">
+        <ul role="list" className="m-0 flex list-none flex-col gap-5 p-0 lg:col-span-5 lg:col-start-8 lg:pt-3">
           <li className="flex justify-end">
             <Reveal className="max-w-[86%] rounded-[22px] rounded-br-md bg-[var(--color-text)] px-[18px] py-3 text-[15px] leading-[1.45] font-medium text-[var(--color-bg)]">
               {t("landingProblemAsk")}

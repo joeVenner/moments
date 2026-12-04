@@ -137,7 +137,7 @@ export function Features() {
   const { t } = useI18n();
   const cell = `${PANEL} flex h-full flex-col justify-between gap-8 p-7 lg:p-8`;
   return (
-    <section id="features" aria-labelledby="features-title" className="scroll-mt-16 border-y border-[var(--color-border)] bg-[var(--color-bg-deep)]">
+    <section id="features" aria-labelledby="features-title" className="scroll-mt-[68px] border-y border-[var(--color-border)] bg-[var(--color-bg-deep)]">
       <div className={`${CONTAINER} flex flex-col gap-12 py-24 lg:py-28`}>
         <Reveal>
           <h2 id="features-title" className={SECTION_TITLE}>

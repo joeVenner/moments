@@ -60,11 +60,10 @@ export default function Home() {
       </a>
 
       {/* 68px tall: the hero slides under it by the same amount. */}
-      <nav
-        aria-label="Main"
+      <header
         className="sticky top-0 z-40 h-[68px] border-b border-[color-mix(in_oklab,var(--color-text)_9%,transparent)] bg-[color-mix(in_oklab,var(--color-bg)_72%,transparent)] backdrop-blur-xl"
       >
-        <div className={`${CONTAINER} flex h-full items-center gap-3 sm:gap-6`}>
+        <nav aria-label={t("landingNavLabel")} className={`${CONTAINER} flex h-full items-center gap-3 sm:gap-6`}>
           <a href="#top" className={`mr-auto flex items-center gap-2 rounded-md font-display text-[22px] font-bold text-[var(--color-text)] sm:text-2xl ${FOCUS_RING}`}>
             <BrandMark className="h-6 w-6" />
             Moments
@@ -82,12 +81,11 @@ export default function Home() {
           >
             {APP_STORE_URL ? t("landingGetApp") : t("landingNavStart")}
           </ExternalLink>
-        </div>
-      </nav>
-
-      <Hero onWatchFilm={() => setIsFilmOpen(true)} />
+        </nav>
+      </header>
 
       <main id="main">
+        <Hero onWatchFilm={() => setIsFilmOpen(true)} />
         <Problem />
         <HowItWorks />
         <Features />
@@ -104,10 +102,10 @@ export default function Home() {
           </span>
           <a href={`${legalBase}/privacy`} className={FOOTER_LINK}>{t("footerPrivacy")}</a>
           <a href={`${legalBase}/terms`} className={FOOTER_LINK}>{t("footerTerms")}</a>
-          <ExternalLink href={WHATSAPP_URL} className={FOOTER_LINK}>
+          <ExternalLink href={WHATSAPP_URL} className="rounded-md text-[var(--color-text-muted)] hover:text-[var(--color-text)]">
             {t("landingContact")}
           </ExternalLink>
-          <span>© 2026 Moments</span>
+          <span>© {new Date().getFullYear()} Moments</span>
         </div>
       </footer>
 

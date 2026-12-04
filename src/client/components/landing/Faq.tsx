@@ -8,7 +8,7 @@ const FAQS = [1, 2, 3, 4] as const;
 export function Faq() {
   const { t } = useI18n();
   return (
-    <section id="faq" aria-labelledby="faq-title" className="scroll-mt-16 border-t border-[var(--color-border)]">
+    <section id="faq" aria-labelledby="faq-title" className="scroll-mt-[68px] border-t border-[var(--color-border)]">
       <div className={`${CONTAINER} grid gap-x-16 gap-y-10 py-24 lg:grid-cols-12 lg:py-28`}>
         <Reveal className="flex flex-col items-start gap-5 self-start lg:sticky lg:top-28 lg:col-span-4">
           <h2 id="faq-title" className={SECTION_TITLE}>
@@ -19,7 +19,7 @@ export function Faq() {
             className="inline-flex items-center gap-2 rounded-lg text-base font-semibold text-[var(--color-text)] hover:text-[var(--color-accent)]"
           >
             {t("landingFaqContact")}
-            <ArrowIcon className="ml-2 inline h-4 w-4 text-[var(--color-accent)]" />
+            <ArrowIcon className="h-4 w-4 text-[var(--color-accent)]" />
           </ExternalLink>
         </Reveal>
 

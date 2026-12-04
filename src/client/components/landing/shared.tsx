@@ -42,7 +42,7 @@ export function ExternalLink({ href, className, label, children }: ExternalLinkP
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" className={`${className} ${FOCUS_RING}`}>
       {label ? <span className="sr-only">{label}</span> : null}
-      <span aria-hidden={label ? true : undefined}>{children}</span>
+      {label ? <span aria-hidden>{children}</span> : children}
       <span className="sr-only"> {t("landingNewTab")}</span>
     </a>
   );

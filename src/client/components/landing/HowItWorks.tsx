@@ -76,7 +76,7 @@ function FlyerMock() {
 export function HowItWorks() {
   const { t } = useI18n();
   return (
-    <section id="how" aria-labelledby="how-title" className="scroll-mt-16 border-t border-[var(--color-border)]">
+    <section id="how" aria-labelledby="how-title" className="scroll-mt-[68px] border-t border-[var(--color-border)]">
       <div className={`${CONTAINER} flex flex-col gap-12 py-24 lg:py-28`}>
         <Reveal>
           <h2 id="how-title" className={`${SECTION_TITLE} max-w-[16ch]`}>
@@ -84,7 +84,7 @@ export function HowItWorks() {
           </h2>
         </Reveal>
 
-        <ol className="m-0 grid list-none gap-5 p-0 lg:grid-cols-12">
+        <ol role="list" className="m-0 grid list-none gap-5 p-0 lg:grid-cols-12">
           <li className="lg:col-span-5">
             <Reveal className={`${PANEL} flex h-full flex-col justify-between gap-10 p-7 lg:p-8`}>
               <StepText step={1} />
