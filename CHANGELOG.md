@@ -180,6 +180,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Admin privacy controls warn that saving a new PIN signs every guest out and replaces the invitation link.
 
 ### Changed
+- The landing page at / is redesigned. It opens on the event film playing behind the headline (with a pause button, and a still picture for visitors who asked for less motion or less data), and it opens in English unless the visitor picks French. The page then tells the morning-after problem as a group chat that plays out message by message, and shows each step and feature with a picture of it: the table card with a real QR code, the feed on a phone, the big screen, a podium leaderboard, a chat copy beside the original. Prices are one four-column panel. English and French.
 - iOS: an event's feed first loads 18 moments (was 60) and fetches older ones, 30 at a time, only as the guest scrolls to within two rows of the end. Grid cells still show thumbnails only.
 - Admins now sign in with Apple like every host. The server opens the operator's session for the account ids listed in `OPERATOR_USER_IDS`; changing the list ends every admin's session. The app no longer has an admin username and password form (the web dashboard keeps its login).
 - iOS: the event's counts and the guest's points now sit on the banner, which is taller; the points pill no longer shows the avatar, and the photos start right under the section switcher.
@@ -203,6 +204,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Website uploads now belong to the guest who made them. A guest who joined always uploads under their own nickname, whatever name the page sends, so nobody can post photos as someone else. Once guest identities are required, the website refuses uploads from visitors who haven't joined, before anything is stored.
 - Hearts now belong to the guest, not the device. A guest who joined reacts as themselves on the website and in the app: the server decides whose heart it is, so a client can no longer send hearts on another guest's behalf, and a guest sees their hearts on every device where they joined. Leaving an event takes back that guest's hearts. Clients without a guest identity keep their device id only until guest identities are required.
 ### Fixed
+- `npm run verify:seo` passes again: it was still looking for the tagline of the home page the landing replaced.
 - iOS: when a purchase is paid but not confirmed yet, the Hosting tab now says so and offers "Check again". Before, Subscribe could stay greyed out with no explanation.
 - iOS: "Print flyer" opens the print dialog with the flyer ready, instead of a share sheet that never got as far as printing.
 - Server: a sandbox purchase is confirmed even when Apple's production API refuses the request, which it does for an app that has never been on sale. Before, the refusal stopped the lookup and no test purchase could be confirmed.

@@ -2,6 +2,8 @@ import { readFile } from "node:fs/promises";
 
 const base = process.env.BASE_URL?.replace(/\/$/, "");
 const indexNowKey = "fa60290795b4f44bb333d99a718a705e";
+// The headline of the crawlable first response in index.html (the landing's hero title).
+const crawlableHeadline = "Every guest's camera. One shared album.";
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
@@ -22,7 +24,7 @@ assert(html.includes("application/ld+json"), "JSON-LD missing");
 const jsonLd = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1];
 assert(jsonLd, "JSON-LD payload missing");
 JSON.parse(jsonLd);
-assert(html.includes("Event photo sharing, live the instant it happens"), "crawlable homepage copy missing");
+assert(html.includes(crawlableHeadline), "crawlable homepage copy missing");
 assert(robots.includes("User-agent: OAI-SearchBot"), "OAI-SearchBot policy missing");
 assert(robots.includes("User-agent: GPTBot"), "GPTBot privacy policy missing");
 assert(robots.includes("Disallow: /e/"), "GPTBot event-content protection missing");
@@ -53,7 +55,7 @@ if (base) {
 
   const liveHtml = await homeResponse.text();
   assert(liveHtml.includes("https://moments-hq.com/"), "deployed canonical metadata missing");
-  assert(liveHtml.includes("Event photo sharing, live the instant it happens"), "deployed crawlable copy missing");
+  assert(liveHtml.includes(crawlableHeadline), "deployed crawlable copy missing");
 }
 
 console.log(JSON.stringify({ static: "ok", production: base ? "ok" : "not-requested" }));

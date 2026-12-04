@@ -18,12 +18,10 @@
   --color-text-muted: #a1a1a1;
   --color-accent: #d97757;
   --color-accent-dark: #c15f3c;
-  /* Landing only: a recessed band one step below the page, and the hero's
-     two faint warm rings (approved landing design). */
+  /* Landing only: a recessed band one step below the page, also the base of
+     the scrims over its photographs. */
   --color-bg-deep: #141414;
-  --color-ring: #3a2a22;
-  --color-ring-strong: #5a3a2c;
-  /* The landing's phone mock: a deep drop shadow (shadow-phone). */
+  /* The landing's phone mock and floating cards: a deep drop shadow (shadow-phone). */
   --shadow-phone: 0 40px 80px rgb(0 0 0 / 0.5);
 }
 
@@ -303,4 +301,132 @@ h2 {
 @page {
   size: 105mm 148mm;
   margin: 0;
+}
+
+/* ── Landing (pages/Home.tsx, components/landing/) ──────────────────────────
+   Scrims are mixed from the page tokens (like .banner-scrim above), so the
+   landing adds no colour of its own. */
+
+/* Keeps the hero copy readable over the film at its brightest frame: darkest
+   on the left where the text sits, and fading into the page at the bottom so
+   the next section starts without a seam. */
+.landing-hero-scrim {
+  background:
+    linear-gradient(to top, var(--color-bg) 0%, color-mix(in oklab, var(--color-bg) 84%, transparent) 26%, transparent 62%),
+    linear-gradient(to bottom, color-mix(in oklab, var(--color-bg) 72%, transparent) 0%, transparent 22%),
+    linear-gradient(
+      90deg,
+      color-mix(in oklab, var(--color-bg) 92%, transparent) 0%,
+      color-mix(in oklab, var(--color-bg) 86%, transparent) 46%,
+      color-mix(in oklab, var(--color-bg) 48%, transparent) 82%,
+      color-mix(in oklab, var(--color-bg) 36%, transparent) 100%
+    );
+}
+/* On a phone the copy covers the full width, so the whole frame is dimmed. */
+@media (max-width: 767px) {
+  .landing-hero-scrim {
+    background: linear-gradient(
+      to top,
+      var(--color-bg) 0%,
+      color-mix(in oklab, var(--color-bg) 90%, transparent) 45%,
+      color-mix(in oklab, var(--color-bg) 75%, transparent) 100%
+    );
+  }
+}
+
+/* Text on the lower part of a photograph (feature tiles). */
+.landing-photo-scrim {
+  background: linear-gradient(
+    to top,
+    color-mix(in oklab, var(--color-bg-deep) 96%, transparent) 0%,
+    color-mix(in oklab, var(--color-bg-deep) 72%, transparent) 38%,
+    color-mix(in oklab, var(--color-bg-deep) 8%, transparent) 78%
+  );
+}
+/* Text on the upper part of a photograph (the table in "how it works"). */
+.landing-photo-scrim-top {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--color-bg-deep) 96%, transparent) 0%,
+    color-mix(in oklab, var(--color-bg-deep) 80%, transparent) 34%,
+    color-mix(in oklab, var(--color-bg-deep) 22%, transparent) 70%,
+    color-mix(in oklab, var(--color-bg-deep) 30%, transparent) 100%
+  );
+}
+.landing-closing-scrim {
+  background:
+    linear-gradient(
+      to top,
+      color-mix(in oklab, var(--color-bg) 96%, transparent) 0%,
+      color-mix(in oklab, var(--color-bg) 66%, transparent) 30%,
+      color-mix(in oklab, var(--color-bg) 10%, transparent) 68%,
+      color-mix(in oklab, var(--color-bg) 22%, transparent) 100%
+    ),
+    linear-gradient(90deg, color-mix(in oklab, var(--color-bg) 58%, transparent) 0%, transparent 64%);
+}
+/* Dissolves the bottom of the clipped phone into its panel. */
+.landing-panel-fade {
+  background: linear-gradient(to top, var(--color-bg-alt) 12%, transparent);
+}
+
+/* Film grain over the hero: hides the softness of an upscaled background
+   video and ties it to the flat charcoal around it. */
+.landing-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+  opacity: 0.18;
+  pointer-events: none;
+}
+
+/* Scroll reveals. Content is visible unless the page script has switched
+   them on (`js-reveal`, see useRevealOnScroll) AND motion is welcome, so a
+   visitor without scripts or with reduced motion never gets a blank section. */
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.landing-root) {
+    scroll-behavior: smooth;
+  }
+  .js-reveal .reveal {
+    opacity: 0;
+    transform: translateY(18px);
+    transition:
+      opacity 700ms cubic-bezier(0.2, 0.7, 0.2, 1),
+      transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .js-reveal .reveal[data-revealed] {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The landing's group chat: a message pops in, and the dots of someone typing bob. */
+@media (prefers-reduced-motion: no-preference) {
+  .chat-pop {
+    animation: chat-pop 320ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+    transform-origin: bottom left;
+  }
+  .chat-dot {
+    animation: chat-dot 900ms ease-in-out infinite;
+  }
+}
+@keyframes chat-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes chat-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.4;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
 }
