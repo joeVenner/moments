@@ -99,15 +99,21 @@ public final class HostStoreModel {
     /// The product being bought, or nil.
     public private(set) var purchasingID: String?
     public private(set) var isRestoring = false
+    /// The host asked to check an unconfirmed purchase again.
+    public private(set) var isConfirming = false
     public private(set) var notice: Notice?
 
     /// Whether this host can buy at all (false for the operator and signed out).
     public var canPurchase: Bool { account.purchaseToken != nil }
-    public var isBusy: Bool { purchasingID != nil || isRestoring }
+    public var isBusy: Bool { purchasingID != nil || isRestoring || isConfirming }
     /// A purchase is paid for but the server hasn't confirmed it yet: buying
     /// again now would charge twice.
     public var hasUnconfirmedPurchase: Bool { !unconfirmed.isEmpty }
     public var canBuy: Bool { canPurchase && !isBusy && !hasUnconfirmedPurchase }
+    /// What to tell the host now: the last answer, or that a paid purchase is
+    /// still being confirmed. A report made in the background says nothing
+    /// when it fails, and buying stays closed: this is the reason shown.
+    public var statusNotice: Notice? { notice ?? (hasUnconfirmedPurchase ? .confirming : nil) }
 
     @ObservationIgnored private let provider: any PurchaseProvider
     @ObservationIgnored private let service: any HostService
@@ -167,7 +173,19 @@ public final class HostStoreModel {
         await account.loadPurchaseToken()
         scopeToAccount()
         guard canPurchase else { return }
-        for purchase in await provider.unfinished() { await report(purchase) }
+        for purchase in await unfinishedPurchases() { await report(purchase) }
+    }
+
+    /// What the App Store still holds unfinished. A purchase that is no
+    /// longer among them (refunded, finished elsewhere) has nothing left to
+    /// confirm: waiting for it would keep buying closed for good.
+    private func unfinishedPurchases() async -> [StorePurchase] {
+        let asked = account.purchaseToken
+        let purchases = await provider.unfinished()
+        if asked == account.purchaseToken, asked == owner {
+            unconfirmed.formIntersection(purchases.map(\.transactionID))
+        }
+        return purchases
     }
 
     public func loadProducts() async {
@@ -230,6 +248,26 @@ public final class HostStoreModel {
             if outcome == nil { result = nil } else if result == .nothingToRestore { result = outcome }
         }
         notice = result
+    }
+
+    /// Reports what is still unconfirmed again, now: the host asked, so the
+    /// wait between background reports doesn't apply.
+    public func confirmNow() async {
+        scopeToAccount()
+        guard !isBusy, canPurchase else { return }
+        let asked = account.purchaseToken
+        isConfirming = true
+        defer { isConfirming = false }
+        var result: Notice?
+        for purchase in await unfinishedPurchases() {
+            if let outcome = await report(purchase, isExplicit: true) { result = outcome }
+        }
+        // Another host signed in meanwhile: the answer isn't theirs to read.
+        guard asked == account.purchaseToken else { return }
+        // A report already under way may have confirmed it since.
+        if result == .confirming, unconfirmed.isEmpty { result = nil }
+        // Nothing to say leaves what is shown (an approval awaited, say) alone.
+        if let result { notice = result }
     }
 
     public func clearNotice() { notice = nil }

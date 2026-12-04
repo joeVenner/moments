@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- iOS: a "Change plan" button under an active plan opens Apple's subscription sheet, to move to a bigger or smaller plan.
 - iOS: the flyer comes in the website's five styles (Editorial, Poster, Dark, Leaves, Celebration). The event's share section shows the flyer as it will print and remembers the style chosen. Like the website's, the flyer no longer prints the link: the QR code is the way in.
 - iOS: hosts signed in with Apple can subscribe to a hosting plan in the Hosting tab (four sizes, App Store prices), buy an extra event, restore purchases, manage the subscription and delete their account. Every purchase is confirmed by the server before it counts. English and French.
 - Server: the host session answers carry `purchase_token`, the id the app puts on App Store purchases (null for the operator).
@@ -202,6 +203,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Website uploads now belong to the guest who made them. A guest who joined always uploads under their own nickname, whatever name the page sends, so nobody can post photos as someone else. Once guest identities are required, the website refuses uploads from visitors who haven't joined, before anything is stored.
 - Hearts now belong to the guest, not the device. A guest who joined reacts as themselves on the website and in the app: the server decides whose heart it is, so a client can no longer send hearts on another guest's behalf, and a guest sees their hearts on every device where they joined. Leaving an event takes back that guest's hearts. Clients without a guest identity keep their device id only until guest identities are required.
 ### Fixed
+- iOS: when a purchase is paid but not confirmed yet, the Hosting tab now says so and offers "Check again". Before, Subscribe could stay greyed out with no explanation.
 - iOS: "Print flyer" opens the print dialog with the flyer ready, instead of a share sheet that never got as far as printing.
 - Server: a sandbox purchase is confirmed even when Apple's production API refuses the request, which it does for an app that has never been on sale. Before, the refusal stopped the lookup and no test purchase could be confirmed.
 - Server: a host with two subscriptions keeps hosting when the first one ends. The second takes over at once, and every subscription on record is checked with Apple before a plan's events are purged.
