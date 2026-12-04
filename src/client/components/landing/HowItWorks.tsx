@@ -117,15 +117,9 @@ export function HowItWorks() {
                   </span>
                 </div>
               </div>
-              <div className="relative h-[400px] overflow-hidden lg:col-span-7 lg:h-[460px]">
+              <div className="relative h-[540px] overflow-hidden lg:col-span-7 lg:h-[560px]">
                 <PhoneMock className="absolute top-10 left-1/2 -translate-x-1/2" />
                 <div aria-hidden className="landing-panel-fade absolute inset-x-0 bottom-0 h-28" />
-                <span
-                  aria-hidden
-                  className="absolute bottom-7 left-1/2 flex h-11 -translate-x-1/2 items-center rounded-full bg-[var(--color-accent)] px-5 text-sm font-semibold whitespace-nowrap text-[var(--color-bg)] shadow-phone"
-                >
-                  {t("landingPhoneShare")}
-                </span>
               </div>
             </Reveal>
           </li>

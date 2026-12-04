@@ -180,6 +180,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Admin privacy controls warn that saving a new PIN signs every guest out and replaces the invitation link.
 
 ### Changed
+- Landing: the phone in "Watch it fill up" now shows a real screenshot of the app's sample event; the hero has a Join button beside "Host your event" that opens the event-code box (it no longer sits at the bottom of the hero), and the line above the headline is gone.
 - The landing page at / is redesigned. It opens on the event film playing behind the headline (with a pause button, and a still picture for visitors who asked for less motion or less data), and it opens in English unless the visitor picks French. The page then tells the morning-after problem as a group chat that plays out message by message, and shows each step and feature with a picture of it: the table card with a real QR code, the feed on a phone, the big screen, a podium leaderboard, a chat copy beside the original. Prices are one four-column panel. English and French.
 - iOS: an event's feed first loads 18 moments (was 60) and fetches older ones, 30 at a time, only as the guest scrolls to within two rows of the end. Grid cells still show thumbnails only.
 - Admins now sign in with Apple like every host. The server opens the operator's session for the account ids listed in `OPERATOR_USER_IDS`; changing the list ends every admin's session. The app no longer has an admin username and password form (the web dashboard keeps its login).
