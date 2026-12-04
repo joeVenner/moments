@@ -81,13 +81,14 @@ function JoinForm() {
   }
 
   return (
-    <form id="join" onSubmit={handleSubmit} className="flex w-full max-w-[640px] scroll-mt-28 flex-wrap items-center gap-x-4 gap-y-2">
+    <form id="join" onSubmit={handleSubmit} className="chat-pop flex w-full max-w-[460px] flex-col gap-2">
       <label htmlFor="event-code" className="text-sm font-medium text-[var(--color-text)]">
         {t("landingJoinLabel")}
       </label>
-      <div className="flex min-w-[min(100%,300px)] flex-1 gap-2">
+      <div className="flex gap-2">
         <input
           id="event-code"
+          autoFocus
           value={code}
           onChange={(event) => setCode(event.target.value)}
           placeholder={t("landingJoinPlaceholder")}
@@ -139,6 +140,7 @@ function LiveCard() {
 export function Hero() {
   const { t } = useI18n();
   const background = useBackgroundVideo();
+  const [isJoinOpen, setIsJoinOpen] = useState(false);
   const hostLabel = APP_STORE_URL ? t("landingAppStore") : t("landingHostCta");
 
   return (
@@ -167,10 +169,6 @@ export function Hero() {
 
       <div className={`${CONTAINER} flex flex-col gap-9 pt-20 pb-7 lg:gap-11 lg:pb-9`}>
         <div className="animate-hero-rise flex flex-col gap-6">
-          <p className="m-0 flex items-start gap-2.5 text-[15px] leading-[1.4] font-medium text-[var(--color-text)]">
-            <span className="mt-[6.5px] h-2 w-2 shrink-0 rounded-full bg-[var(--color-accent)]" />
-            {t("landingEyebrow")}
-          </p>
           <h1 id="hero-title" className="m-0 max-w-[1020px] text-balance font-display text-[clamp(40px,6.4vw,88px)] leading-[1.02] font-semibold tracking-[-0.03em]">
             <span className="block">{t("landingHeroTitle1")}</span>{" "}
             <span className="block text-[var(--color-accent)]">{t("landingHeroTitle2")}</span>
@@ -185,14 +183,23 @@ export function Hero() {
                 {hostLabel}
                 <ButtonArrow />
               </ExternalLink>
+              <button
+                type="button"
+                aria-expanded={isJoinOpen}
+                aria-controls="join"
+                onClick={() => setIsJoinOpen((isOpen) => !isOpen)}
+                className={`h-14 rounded-full px-8 text-base font-semibold text-[var(--color-text)] transition-colors hover:border-[var(--color-text)] ${GLASS} ${FOCUS_RING}`}
+              >
+                {t("landingJoinButton")}
+              </button>
             </div>
+            {isJoinOpen ? <JoinForm /> : null}
             <p className="m-0 text-sm leading-[1.5] text-[var(--color-text)]">{t("landingHeroNote")}</p>
           </div>
           <LiveCard />
         </div>
 
-        <div className="flex flex-wrap items-end justify-between gap-4 border-t border-[color-mix(in_oklab,var(--color-text)_16%,transparent)] pt-6">
-          <JoinForm />
+        <div className="flex justify-end">
           {background.isEnabled ? (
             <button
               type="button"

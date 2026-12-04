@@ -9,7 +9,7 @@ import { ArrowIcon } from "./icons";
  * (`VITE_APP_STORE_ID`).
  */
 export const WHATSAPP_URL =
-  "https://wa.me/212708080301?text=Bonjour%20Moments%2C%20j%27ai%20un%20%C3%A9v%C3%A9nement%20%C3%A0%20venir%20et%20je%20souhaite%20cr%C3%A9er%20mon%20espace.";
+  "https://wa.me/971505283584?text=Hello%20Moments%2C%20I%20have%20an%20event%20coming%20up%20and%20I%27d%20like%20to%20set%20up%20my%20space.";
 
 export const APP_STORE_URL = appStoreUrl(import.meta.env.VITE_APP_STORE_ID);
 /** Where hosts go: the App Store once listed, WhatsApp until then. */
