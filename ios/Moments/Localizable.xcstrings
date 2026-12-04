@@ -1157,6 +1157,28 @@
         }
       }
     },
+    "Caught the moment?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instant capturé ?"
+          }
+        }
+      }
+    },
+    "Celebration" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Célébration"
+          }
+        }
+      }
+    },
     "Check the link or QR code with the host." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1476,6 +1498,17 @@
         }
       }
     },
+    "Dark" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sombre"
+          }
+        }
+      }
+    },
     "Dates" : {
       "localizations" : {
         "fr" : {
@@ -1730,6 +1763,17 @@
         }
       }
     },
+    "Editorial" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Éditorial"
+          }
+        }
+      }
+    },
     "End date" : {
       "localizations" : {
         "fr" : {
@@ -1914,6 +1958,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Première danse"
+          }
+        }
+      }
+    },
+    "Flyer preview" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aperçu de l'affiche"
+          }
+        }
+      }
+    },
+    "Flyer style" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Style de l'affiche"
           }
         }
       }
@@ -2540,6 +2606,17 @@
         }
       }
     },
+    "Leaves" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feuilles"
+          }
+        }
+      }
+    },
     "Leaving…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2557,6 +2634,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En direct"
+          }
+        }
+      }
+    },
+    "Live photo wall" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mur de photos en direct"
           }
         }
       }
@@ -2780,6 +2868,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Souvenirs : %lld · Invités : %lld sur %lld"
+          }
+        }
+      }
+    },
+    "Monthly hosting plan" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offre d'hébergement mensuelle"
           }
         }
       }
@@ -3471,6 +3569,17 @@
         }
       }
     },
+    "Poster" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poster"
+          }
+        }
+      }
+    },
     "Preparing…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3904,6 +4013,28 @@
         }
       }
     },
+    "Scan & share" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scannez et partagez"
+          }
+        }
+      }
+    },
+    "Scan & show us what you captured!" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scannez et montrez-nous ce que vous avez capturé !"
+          }
+        }
+      }
+    },
     "Scan a QR code" : {
       "localizations" : {
         "fr" : {
@@ -3930,6 +4061,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Scanner le QR code"
+          }
+        }
+      }
+    },
+    "Scan the code above to join the feed and share your photos & videos." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scannez le code ci-dessus pour rejoindre le fil et partager vos photos et vidéos."
           }
         }
       }
@@ -4219,6 +4361,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Déconnecter tout le monde ?"
+          }
+        }
+      }
+    },
+    "Sign in again to finish your purchase. You won't be charged again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnectez-vous pour finaliser votre achat. Vous ne serez pas facturé une seconde fois."
           }
         }
       }
@@ -4788,6 +4940,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le code PIN doit contenir de %lld à %lld caractères."
+          }
+        }
+      }
+    },
+    "The purchase didn't go through. If you were charged, tap Restore purchases." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'achat n'a pas abouti. Si vous avez été débité, touchez Restaurer les achats."
           }
         }
       }
@@ -5828,6 +5990,7 @@
       }
     },
     "You're invited" : {
+      "extractionState" : "stale",
       "localizations" : {
         "fr" : {
           "stringUnit" : {
@@ -6074,36 +6237,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dézoomer"
-          }
-        }
-      }
-    },
-    "Sign in again to finish your purchase. You won't be charged again." : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reconnectez-vous pour finaliser votre achat. Vous ne serez pas facturé une seconde fois."
-          }
-        }
-      }
-    },
-    "The purchase didn't go through. If you were charged, tap Restore purchases." : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L'achat n'a pas abouti. Si vous avez été débité, touchez Restaurer les achats."
-          }
-        }
-      }
-    },
-    "Monthly hosting plan" : {
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Offre d'hébergement mensuelle"
           }
         }
       }

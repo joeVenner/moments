@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- iOS: the flyer comes in the website's five styles (Editorial, Poster, Dark, Leaves, Celebration). The event's share section shows the flyer as it will print and remembers the style chosen. Like the website's, the flyer no longer prints the link: the QR code is the way in.
 - iOS: hosts signed in with Apple can subscribe to a hosting plan in the Hosting tab (four sizes, App Store prices), buy an extra event, restore purchases, manage the subscription and delete their account. Every purchase is confirmed by the server before it counts. English and French.
 - Server: the host session answers carry `purchase_token`, the id the app puts on App Store purchases (null for the operator).
 - Server: a host can delete their account (`DELETE /api/v1/admin/account`). Sessions stop working, the Apple sign-in is revoked, the plan ends, and the host's events disappear for guests at once and are purged within hours.

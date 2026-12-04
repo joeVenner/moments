@@ -21,6 +21,8 @@ struct HostEventDetailView: View {
     @State private var isConfirmingInviteCopy = false
     @State private var didCopyInvite = false
     @State private var flyerFailed = false
+    /// Remembered across events, as on the website.
+    @AppStorage("flyerStyle") private var flyerStyle: FlyerStyle = .editorial
     @State private var editing: HostEventEdit?
     @State private var isDownloading = false
     /// The first appearance loads through `.task`; later ones reload.
@@ -254,7 +256,7 @@ struct HostEventDetailView: View {
     /// sheet handed a flyer to render later never got as far as printing.)
     /// The dialog's own share button sends the PDF instead of printing it.
     private func printFlyer(_ share: EventShareLinks) {
-        let flyer = EventFlyer(event: event, url: share.eventURL)
+        let flyer = EventFlyer(event: event, url: share.eventURL, style: flyerStyle)
         do {
             let file = try flyer.writePDF()
             let info = UIPrintInfo(dictionary: nil)
@@ -267,6 +269,43 @@ struct HostEventDetailView: View {
             printer.present(animated: true)
         } catch {
             flyerFailed = true
+        }
+    }
+
+    /// The flyer as it will print, and the styles to choose from.
+    private func flyerPicker(_ share: EventShareLinks) -> some View {
+        let scale = 0.6
+        return VStack(spacing: Spacing.sm) {
+            EventFlyerPage(flyer: EventFlyer(event: event, url: share.eventURL, style: flyerStyle))
+                .scaleEffect(scale)
+                .frame(width: EventFlyer.pageSize.width * scale, height: EventFlyer.pageSize.height * scale)
+                .clipShape(RoundedRectangle(cornerRadius: Radius.card))
+                .overlay(RoundedRectangle(cornerRadius: Radius.card).stroke(MomentsColor.border))
+                .accessibilityElement()
+                .accessibilityLabel(Text("Flyer preview"))
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: Spacing.xs) {
+                    ForEach(FlyerStyle.allCases) { style in
+                        let isSelected = style == flyerStyle
+                        Button { flyerStyle = style } label: {
+                            Text(style.name)
+                                .font(MomentsFont.caption())
+                                .foregroundStyle(isSelected ? MomentsColor.text : MomentsColor.textMuted)
+                                .padding(.horizontal, Spacing.sm)
+                                .frame(minHeight: Radius.minimumTapTarget)
+                                .background(
+                                    isSelected ? MomentsColor.accent.opacity(0.12) : .clear,
+                                    in: Capsule()
+                                )
+                                .overlay(Capsule().stroke(isSelected ? MomentsColor.accent : MomentsColor.border))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(isSelected ? .isSelected : [])
+                    }
+                }
+                .padding(.horizontal, 1)
+            }
+            .accessibilityLabel(Text("Flyer style"))
         }
     }
 
@@ -285,6 +324,7 @@ struct HostEventDetailView: View {
             .buttonStyle(.momentsPrimary)
             // The flyer carries the plain link, never the invite (it may
             // hang on a wall).
+            flyerPicker(share)
             Button { printFlyer(share) } label: {
                 Label("Print flyer", systemImage: "printer")
             }
