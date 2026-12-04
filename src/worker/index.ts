@@ -99,6 +99,7 @@ import {
   withoutValidators,
   withSmartAppBanner,
 } from "./appleApp";
+import { rangedResponse } from "./byteRange";
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -131,6 +132,18 @@ app.get(APPLE_APP_SITE_ASSOCIATION_PATH, (c) => {
   c.header("X-Content-Type-Options", "nosniff");
   c.header("X-Robots-Tag", NO_INDEX);
   return c.json(appleAppSiteAssociation(), 200);
+});
+
+// The landing's background film. Static assets ignore `Range`, which Safari
+// needs to play a video, so the worker reads the file and serves the range.
+app.get("/film/:name{[a-z0-9-]+\\.mp4}", async (c) => {
+  const asset = await c.env.ASSETS.fetch(new Request(new URL(c.req.path, c.req.url)));
+  // An unknown name falls back to the SPA's HTML: that is not a film.
+  if (!asset.ok || !asset.headers.get("Content-Type")?.startsWith("video/")) return c.notFound();
+  const headers = new Headers({ "Content-Type": "video/mp4", "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff" });
+  const etag = asset.headers.get("ETag");
+  if (etag) headers.set("ETag", etag);
+  return rangedResponse(await asset.arrayBuffer(), c.req.header("Range"), headers);
 });
 
 app.get("/", (c) => {

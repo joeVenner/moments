@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type RefObjec
 import { useNavigate } from "react-router-dom";
 import { canPlayBackgroundVideo, readPlaybackPreferences } from "../../lib/backgroundVideo";
 import { useI18n } from "../../lib/i18n";
-import heroLoop from "../../assets/video/hero-loop.mp4";
 import heroPoster from "../../assets/landing/hero-poster.jpg";
 import dance from "../../assets/landing/dance.jpg";
 import toast from "../../assets/landing/toast.jpg";
@@ -13,6 +12,9 @@ import { APP_STORE_URL, CONTAINER, ButtonArrow, ExternalLink, FOCUS_RING, HOST_H
 const LIVE_TILES = [dance, toast, friends] as const;
 
 /** A hairline and a fill that read on top of the moving picture. */
+/** Served by the worker (`/film/*`) so that it answers byte ranges, which Safari needs. */
+const HERO_LOOP = "/film/hero-loop.mp4";
+
 const GLASS =
   "border border-[color-mix(in_oklab,var(--color-text)_22%,transparent)] bg-[color-mix(in_oklab,var(--color-bg)_62%,transparent)] backdrop-blur-md";
 
@@ -145,7 +147,7 @@ export function Hero() {
         {background.isEnabled ? (
           <video
             ref={background.videoRef}
-            src={heroLoop}
+            src={HERO_LOOP}
             poster={heroPoster}
             autoPlay
             muted

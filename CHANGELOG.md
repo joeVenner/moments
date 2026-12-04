@@ -204,6 +204,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Website uploads now belong to the guest who made them. A guest who joined always uploads under their own nickname, whatever name the page sends, so nobody can post photos as someone else. Once guest identities are required, the website refuses uploads from visitors who haven't joined, before anything is stored.
 - Hearts now belong to the guest, not the device. A guest who joined reacts as themselves on the website and in the app: the server decides whose heart it is, so a client can no longer send hearts on another guest's behalf, and a guest sees their hearts on every device where they joined. Leaving an event takes back that guest's hearts. Clients without a guest identity keep their device id only until guest identities are required.
 ### Fixed
+- The landing's background film now answers byte-range requests (206), which Safari needs to play a video. It is served by the worker at `/film/hero-loop.mp4`; static assets answered a range with the whole file.
 - `npm run verify:seo` passes again: it was still looking for the tagline of the home page the landing replaced.
 - iOS: when a purchase is paid but not confirmed yet, the Hosting tab now says so and offers "Check again". Before, Subscribe could stay greyed out with no explanation.
 - iOS: "Print flyer" opens the print dialog with the flyer ready, instead of a share sheet that never got as far as printing.

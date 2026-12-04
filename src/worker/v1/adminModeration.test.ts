@@ -120,7 +120,8 @@ describe("host moderation API", () => {
       ["flagged", 2],
       ["calm", 0],
     ]);
-    expect(body).not.toMatch(/p1|p2|Omar|report-/);
+    // Signed media tokens are random letters and can spell "p1" by chance: leave them out.
+    expect(body.replace(/\?mv=[\w.-]+/g, "")).not.toMatch(/p1|p2|Omar|report-/);
     const hidden = await moderate("flagged", "hidden");
     expect(AdminMomentSchema.parse(((await hidden.json()) as { moment: unknown }).moment).report_count).toBe(2);
   });
