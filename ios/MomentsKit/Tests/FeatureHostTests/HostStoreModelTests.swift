@@ -163,6 +163,51 @@ final class FakePurchases: PurchaseProvider, @unchecked Sendable {
         #expect(!setup.model.hasUnconfirmedPurchase && setup.plans == [activePlan])
     }
 
+    @Test func aPurchaseLeftUnconfirmedInTheBackgroundSaysWhyBuyingIsClosed() async {
+        let setup = await Setup()
+        setup.purchases.unfinishedIDs = [("1000", me)]
+        setup.service.reportResult = .failure(MomentsAPIError.storeUnavailable)
+        await setup.model.refresh()
+        // Nothing was asked, so nothing was answered: the status still explains it.
+        #expect(setup.model.notice == nil && !setup.model.canBuy)
+        #expect(setup.model.statusNotice == .confirming)
+        // Asked to check again at once: the wait between reports doesn't apply.
+        await setup.model.confirmNow()
+        #expect(setup.service.reports.count == 2 && setup.model.statusNotice == .confirming)
+        setup.service.reportResult = .success(activePlan)
+        await setup.model.confirmNow()
+        #expect(setup.purchases.finished == ["1000"] && setup.plans == [activePlan])
+        #expect(setup.model.statusNotice == nil && setup.model.canBuy && !setup.model.isBusy)
+    }
+
+    @Test func aPurchaseTheAppStoreNoLongerHoldsStopsBlockingBuying() async {
+        let setup = await Setup()
+        setup.purchases.unfinishedIDs = [("1000", me)]
+        setup.service.reportResult = .failure(MomentsAPIError.storeUnavailable)
+        await setup.model.refresh()
+        #expect(!setup.model.canBuy)
+        // Refunded, or finished on another device: nothing is left to confirm.
+        setup.purchases.unfinishedIDs = []
+        await setup.model.confirmNow()
+        #expect(setup.model.statusNotice == nil && setup.model.canBuy)
+        #expect(setup.service.reports.count == 1 && setup.purchases.finished.isEmpty)
+    }
+
+    @Test func checkingAgainLeavesAnAwaitedApprovalOnScreen() async {
+        let setup = await Setup()
+        setup.purchases.purchaseResult = .success(.pending)
+        await setup.model.buy("moments.host_150")
+        await setup.model.confirmNow()
+        #expect(setup.model.notice == .pending)
+    }
+
+    @Test func checkingAgainIsIgnoredForTheOperator() async {
+        let setup = await Setup(purchaseToken: nil)
+        setup.purchases.unfinishedIDs = [("1000", me)]
+        await setup.model.confirmNow()
+        #expect(setup.service.reports.isEmpty && setup.model.statusNotice == nil)
+    }
+
     @Test func nothingCanBeBoughtWhileAPurchaseWaitsForConfirmation() async {
         let setup = await Setup()
         setup.service.reportResult = .failure(MomentsAPIError.storeUnavailable)

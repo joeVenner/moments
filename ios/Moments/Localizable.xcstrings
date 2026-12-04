@@ -1179,6 +1179,26 @@
         }
       }
     },
+    "Change plan" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer d’offre"
+          }
+        }
+      }
+    },
+    "Check again" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifier à nouveau"
+          }
+        }
+      }
+    },
     "Check the link or QR code with the host." : {
       "extractionState" : "manual",
       "localizations" : {

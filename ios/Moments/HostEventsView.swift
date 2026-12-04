@@ -89,12 +89,18 @@ struct HostEventsView: View {
             header
             if let plan = model.plan { HostPlanCard(plan: plan) }
             planActions
-            if store.canPurchase, let storeNotice = store.notice {
+            if store.canPurchase, let storeNotice = store.statusNotice {
                 // Here, not in the offer: Restore in the menu answers too.
                 Text(HostStoreNotice.message(for: storeNotice))
                     .font(MomentsFont.caption())
                     .foregroundStyle(MomentsColor.accent)
                     .fixedSize(horizontal: false, vertical: true)
+                if store.hasUnconfirmedPurchase {
+                    // Buying is closed until this is confirmed: a way to ask now.
+                    Button("Check again") { Task { await store.confirmNow() } }
+                        .buttonStyle(.momentsSecondary)
+                        .disabled(store.isBusy)
+                }
             }
             content
         }
@@ -111,7 +117,11 @@ struct HostEventsView: View {
         if store.canPurchase {
             switch HostPlanAction(plan: model.plan, hasLoaded: model.hasLoadedPlan) {
             case .none:
-                EmptyView()
+                // A bigger or smaller tier is Apple's to switch, in its own sheet.
+                if let plan = model.plan, plan.state == .active || plan.state == .canceling {
+                    Button("Change plan") { isManagingSubscription = true }
+                        .buttonStyle(.momentsSecondary)
+                }
             case let .subscribe(preferredGuests):
                 HostPlanOffer(store: store, preferredGuests: preferredGuests)
             case .fixPayment:
