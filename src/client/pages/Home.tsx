@@ -1,9 +1,7 @@
-import { useState } from "react";
 import { BrandMark } from "../components/BrandMark";
 import { ClosingCta } from "../components/landing/ClosingCta";
 import { Faq } from "../components/landing/Faq";
 import { Features } from "../components/landing/Features";
-import { FilmDialog } from "../components/landing/FilmDialog";
 import { Hero } from "../components/landing/Hero";
 import { HowItWorks } from "../components/landing/HowItWorks";
 import { Pricing } from "../components/landing/Pricing";
@@ -14,7 +12,7 @@ import { useI18n, type Lang } from "../lib/i18n";
 /**
  * The public landing at `/`: a film-led page in the dark theme. Sections
  * live in `components/landing/`; this file is the frame around them (bar,
- * footer, film player). Until subscriptions are sold in the app, hosts are
+ * footer). Until subscriptions are sold in the app, hosts are
  * pointed to WhatsApp unless an App Store id is configured, and guests keep
  * the event-code box in the hero.
  */
@@ -26,14 +24,14 @@ const FOOTER_LINK = `rounded-md text-[var(--color-text-muted)] hover:text-[var(-
 function LanguageToggle() {
   const { lang, setLang, t } = useI18n();
   return (
-    <div role="group" aria-label={t("landingLanguage")} className="flex rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-alt)] p-[3px]">
+    <div role="group" aria-label={t("landingLanguage")} className="flex rounded-full border border-[var(--color-border)] bg-[var(--color-bg-alt)] p-[3px]">
       {LANGS.map((option) => (
         <button
           key={option}
           type="button"
           onClick={() => setLang(option)}
           aria-pressed={lang === option}
-          className={`h-[34px] min-w-10 rounded-[9px] text-[13px] font-semibold text-[var(--color-text)] ${FOCUS_RING} ${
+          className={`h-[34px] min-w-10 rounded-full text-[13px] font-semibold text-[var(--color-text)] ${FOCUS_RING} ${
             lang === option ? "bg-[var(--color-border)]" : "bg-transparent"
           }`}
         >
@@ -46,7 +44,6 @@ function LanguageToggle() {
 
 export default function Home() {
   const { t, lang } = useI18n();
-  const [isFilmOpen, setIsFilmOpen] = useState(false);
   useRevealOnScroll();
   const legalBase = lang === "fr" ? "/fr" : "";
 
@@ -77,7 +74,7 @@ export default function Home() {
           <LanguageToggle />
           <ExternalLink
             href={HOST_HREF}
-            className="flex h-10 items-center rounded-xl bg-[var(--color-accent)] px-3.5 text-sm font-semibold whitespace-nowrap text-[var(--color-bg)] transition-colors hover:bg-[var(--color-accent-dark)] sm:h-11 sm:px-[18px] sm:text-[15px]"
+            className="flex h-10 items-center rounded-full bg-[var(--color-accent)] px-4 text-sm font-semibold whitespace-nowrap text-[var(--color-bg)] transition-colors hover:bg-[var(--color-accent-dark)] sm:h-11 sm:px-5 sm:text-[15px]"
           >
             {APP_STORE_URL ? t("landingGetApp") : t("landingNavStart")}
           </ExternalLink>
@@ -85,7 +82,7 @@ export default function Home() {
       </header>
 
       <main id="main">
-        <Hero onWatchFilm={() => setIsFilmOpen(true)} />
+        <Hero />
         <Problem />
         <HowItWorks />
         <Features />
@@ -109,7 +106,6 @@ export default function Home() {
         </div>
       </footer>
 
-      <FilmDialog isOpen={isFilmOpen} onClose={() => setIsFilmOpen(false)} />
     </div>
   );
 }

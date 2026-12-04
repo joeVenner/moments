@@ -47,14 +47,6 @@ export function ArrowIcon({ className = "h-4 w-4" }: IconProps) {
   );
 }
 
-export function CloseIcon({ className = "h-5 w-5" }: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} aria-hidden {...STROKE}>
-      <path d="M6 6l12 12M18 6L6 18" />
-    </svg>
-  );
-}
-
 export function LockIcon({ className = "h-4 w-4" }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" className={className} aria-hidden {...STROKE}>
@@ -68,6 +60,14 @@ export function DownloadIcon({ className = "h-4 w-4" }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" className={className} aria-hidden {...STROKE}>
       <path d="M12 4v11M7 11l5 5 5-5M5 20h14" />
+    </svg>
+  );
+}
+
+export function CrownIcon({ className = "h-4 w-4" }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden>
+      <path d="M3.5 8.2l4.3 3.6L12 5.5l4.2 6.3 4.3-3.6-1.6 9.3H5.1L3.5 8.2z" fill="currentColor" />
     </svg>
   );
 }

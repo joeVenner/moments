@@ -323,9 +323,6 @@ export const dict: Record<Lang, Record<string, Entry>> = {
     landingSkip: "Skip to content",
     landingNavLabel: "Main",
     landingNavStart: "Get started",
-    landingWatchFilm: "Watch the film",
-    landingFilmTitle: "Moments, the film",
-    landingFilmClose: "Close",
     landingPauseVideo: "Pause the background video",
     landingPlayVideo: "Play the background video",
     landingLiveLabel: "Live now",
@@ -340,6 +337,9 @@ export const dict: Record<Lang, Record<string, Entry>> = {
     landingProblemReply3: "Oh no, I completely forgot",
     landingProblemReply3Meta: "After the second reminder",
     landingProblemOutro: "Moments gathers them while the party is still going.",
+    landingChatTitle: "Wedding guests",
+    landingChatMembers: "48 members",
+    landingChatInput: "Message",
     landingMockName: "Event name",
     landingMockDate: "Date",
     landingMockPin: "Private, with a PIN",
@@ -669,9 +669,6 @@ export const dict: Record<Lang, Record<string, Entry>> = {
     landingSkip: "Aller au contenu",
     landingNavLabel: "Principale",
     landingNavStart: "Commencer",
-    landingWatchFilm: "Voir le film",
-    landingFilmTitle: "Moments, le film",
-    landingFilmClose: "Fermer",
     landingPauseVideo: "Mettre la vidéo de fond en pause",
     landingPlayVideo: "Lire la vidéo de fond",
     landingLiveLabel: "En direct",
@@ -686,6 +683,9 @@ export const dict: Record<Lang, Record<string, Entry>> = {
     landingProblemReply3: "Mince, j'ai complètement oublié",
     landingProblemReply3Meta: "Après la deuxième relance",
     landingProblemOutro: "Moments les réunit pendant que la fête bat son plein.",
+    landingChatTitle: "Invités du mariage",
+    landingChatMembers: "48 membres",
+    landingChatInput: "Message",
     landingMockName: "Nom de l'événement",
     landingMockDate: "Date",
     landingMockPin: "Privé, avec un code PIN",
@@ -736,6 +736,9 @@ function interpolate(template: string, vars?: Vars): string {
 function detectInitialLang(): Lang {
   const stored = localStorage.getItem(STORAGE_KEY);
   if (stored === "en" || stored === "fr") return stored;
+  // The landing opens in English for everyone until they pick French; event
+  // pages still follow the guest's phone.
+  if (window.location.pathname === "/") return "en";
   return navigator.language.toLowerCase().startsWith("fr") ? "fr" : "en";
 }
 

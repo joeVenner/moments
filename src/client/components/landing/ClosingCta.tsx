@@ -1,6 +1,6 @@
 import { useI18n } from "../../lib/i18n";
 import closing from "../../assets/landing/closing.jpg";
-import { APP_STORE_URL, CONTAINER, ExternalLink, HOST_HREF, PRIMARY_BUTTON, Reveal } from "./shared";
+import { APP_STORE_URL, CONTAINER, ButtonArrow, ExternalLink, HOST_HREF, PRIMARY_BUTTON, Reveal } from "./shared";
 
 export function ClosingCta() {
   const { t } = useI18n();
@@ -18,6 +18,7 @@ export function ClosingCta() {
           </div>
           <ExternalLink href={HOST_HREF} className={PRIMARY_BUTTON}>
             {APP_STORE_URL ? t("landingAppStore") : t("landingHostCta")}
+            <ButtonArrow />
           </ExternalLink>
         </Reveal>
       </div>

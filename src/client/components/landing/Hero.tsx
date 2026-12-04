@@ -8,7 +8,7 @@ import dance from "../../assets/landing/dance.jpg";
 import toast from "../../assets/landing/toast.jpg";
 import friends from "../../assets/landing/friends.jpg";
 import { HeartIcon, PauseIcon, PlayIcon } from "./icons";
-import { APP_STORE_URL, CONTAINER, ExternalLink, FOCUS_RING, HOST_HREF, PRIMARY_BUTTON } from "./shared";
+import { APP_STORE_URL, CONTAINER, ButtonArrow, ExternalLink, FOCUS_RING, HOST_HREF, PRIMARY_BUTTON } from "./shared";
 
 const LIVE_TILES = [dance, toast, friends] as const;
 
@@ -92,12 +92,12 @@ function JoinForm() {
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
-          className={`h-12 min-w-0 flex-1 rounded-[14px] px-4 text-base text-[var(--color-text)] placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-accent)] ${GLASS} ${FOCUS_RING}`}
+          className={`h-12 min-w-0 flex-1 rounded-full px-5 text-base text-[var(--color-text)] placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-accent)] ${GLASS} ${FOCUS_RING}`}
         />
         <button
           type="submit"
           disabled={!code.trim()}
-          className={`h-12 rounded-[14px] px-5 text-[15px] font-semibold text-[var(--color-text)] transition-colors hover:border-[var(--color-accent)] disabled:opacity-60 ${GLASS} ${FOCUS_RING}`}
+          className={`h-12 rounded-full px-6 text-[15px] font-semibold text-[var(--color-text)] transition-colors hover:border-[var(--color-accent)] disabled:opacity-60 ${GLASS} ${FOCUS_RING}`}
         >
           {t("landingJoinButton")}
         </button>
@@ -134,11 +134,7 @@ function LiveCard() {
   );
 }
 
-interface HeroProps {
-  onWatchFilm: () => void;
-}
-
-export function Hero({ onWatchFilm }: HeroProps) {
+export function Hero() {
   const { t } = useI18n();
   const background = useBackgroundVideo();
   const hostLabel = APP_STORE_URL ? t("landingAppStore") : t("landingHostCta");
@@ -185,17 +181,8 @@ export function Hero({ onWatchFilm }: HeroProps) {
             <div className="flex flex-wrap items-center gap-3">
               <ExternalLink href={HOST_HREF} className={PRIMARY_BUTTON}>
                 {hostLabel}
+                <ButtonArrow />
               </ExternalLink>
-              <button
-                type="button"
-                onClick={onWatchFilm}
-                className={`inline-flex h-14 items-center gap-3 whitespace-nowrap rounded-2xl pr-6 pl-2.5 text-base font-semibold text-[var(--color-text)] transition-colors hover:border-[var(--color-text)] ${GLASS} ${FOCUS_RING}`}
-              >
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--color-accent)] text-[var(--color-bg)]">
-                  <PlayIcon className="ml-0.5 h-4 w-4" />
-                </span>
-                {t("landingWatchFilm")}
-              </button>
             </div>
             <p className="m-0 text-sm leading-[1.5] text-[var(--color-text)]">{t("landingHeroNote")}</p>
           </div>

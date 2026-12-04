@@ -8,19 +8,38 @@ import quality from "../../assets/landing/quality.jpg";
 import qualityLow from "../../assets/landing/quality-low.jpg";
 import screen from "../../assets/landing/screen.jpg";
 import toast from "../../assets/landing/toast.jpg";
-import { DownloadIcon, LockIcon } from "./icons";
+import guestPhoto from "../../assets/landing/guest.jpg";
+import friendsPhoto from "../../assets/landing/friends.jpg";
+import hugPhoto from "../../assets/landing/hug.jpg";
+import familyPhoto from "../../assets/landing/family.jpg";
+import toastPhoto from "../../assets/landing/toast.jpg";
+import { CrownIcon, DownloadIcon, LockIcon } from "./icons";
 import { CONTAINER, PANEL, Reveal, SECTION_TITLE } from "./shared";
 
 const FEATURES = [1, 2, 3, 4, 5, 6] as const;
 type Feature = (typeof FEATURES)[number];
 
 /** A sample podium: a video is worth 3 points, a photo 1 (lib/points.ts). */
-const LEADERS = [
-  { name: "Youssef", points: 42 },
-  { name: "Lina", points: 37 },
-  { name: "Karim", points: 29 },
-] as const;
-const TOP_POINTS = LEADERS[0].points;
+interface Leader {
+  readonly name: string;
+  readonly points: number;
+  /** A still from the film, cropped round as the guest's picture. */
+  readonly photo: string;
+}
+
+const LEADERS: readonly Leader[] = [
+  { name: "Youssef", points: 42, photo: guestPhoto },
+  { name: "Lina", points: 37, photo: friendsPhoto },
+  { name: "Karim", points: 29, photo: hugPhoto },
+  { name: "Sara", points: 21, photo: familyPhoto },
+  { name: "Omar", points: 18, photo: toastPhoto },
+];
+/** The podium reads second, first, third, like the real one. */
+const PODIUM: readonly { place: 1 | 2 | 3; step: string }[] = [
+  { place: 2, step: "h-16" },
+  { place: 1, step: "h-24" },
+  { place: 3, step: "h-11" },
+];
 
 const ALBUM_TILES = [dance, toast, friends, caps, hug, cake] as const;
 
@@ -39,27 +58,59 @@ function FeatureText({ feature }: { feature: Feature }) {
 function LeaderboardMock() {
   const { t } = useI18n();
   return (
-    <ol aria-hidden className="m-0 flex list-none flex-col gap-2 p-0">
-      {LEADERS.map((leader, index) => (
-        <li key={leader.name} className="flex items-center gap-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3.5 py-3">
-          <span className="w-4 text-center font-display text-[15px] font-semibold text-[var(--color-text-muted)]">{index + 1}</span>
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--color-border)] text-sm font-semibold">{leader.name[0]}</span>
-          <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-            <span className="text-[15px] font-semibold">{leader.name}</span>
-            <span className="h-1 overflow-hidden rounded-full bg-[var(--color-border)]">
-              {/* Runtime width: Tailwind cannot see a class built from a number. */}
-              <span
-                className={`block h-full rounded-full ${index === 0 ? "bg-[var(--color-accent)]" : "bg-[var(--color-text-muted)]"}`}
-                style={{ width: `${Math.round((leader.points / TOP_POINTS) * 100)}%` }}
+    <div aria-hidden className="flex flex-col gap-4">
+      <div className="flex items-center gap-2 text-[13px] font-semibold">
+        <span className="h-2 w-2 rounded-full bg-[var(--color-accent)]" />
+        {t("landingLiveLabel")}
+      </div>
+      <div className="grid grid-cols-3 items-end gap-2.5">
+        {PODIUM.map(({ place, step }) => {
+          const leader = LEADERS[place - 1];
+          const isFirst = place === 1;
+          return (
+            <div key={place} className="flex flex-col items-center gap-2">
+              {isFirst ? <CrownIcon className="h-5 w-5 text-[var(--color-accent)]" /> : null}
+              <img
+                src={leader.photo}
+                alt=""
+                width={384}
+                height={480}
+                loading="lazy"
+                decoding="async"
+                className={`rounded-full object-cover ${
+                  isFirst ? "h-16 w-16 ring-2 ring-[var(--color-accent)] ring-offset-4 ring-offset-[var(--color-bg-alt)]" : "h-12 w-12"
+                }`}
               />
-            </span>
-          </span>
-          <span className={`text-[15px] font-semibold tabular-nums ${index === 0 ? "text-[var(--color-accent)]" : ""}`}>
-            {t("landingPoints", { count: leader.points })}
-          </span>
-        </li>
-      ))}
-    </ol>
+              <span className="flex flex-col items-center">
+                <span className="text-[14px] font-semibold">{leader.name}</span>
+                <span className={`text-[13px] font-semibold tabular-nums ${isFirst ? "text-[var(--color-accent)]" : "text-[var(--color-text-muted)]"}`}>
+                  {t("landingPoints", { count: leader.points })}
+                </span>
+              </span>
+              <span
+                className={`flex w-full items-start justify-center rounded-t-2xl border border-b-0 pt-2 font-display text-xl font-semibold ${step} ${
+                  isFirst
+                    ? "border-[color-mix(in_oklab,var(--color-accent)_55%,transparent)] bg-[color-mix(in_oklab,var(--color-accent)_16%,var(--color-bg))] text-[var(--color-accent)]"
+                    : "border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text-muted)]"
+                }`}
+              >
+                {place}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      <ol className="m-0 -mt-[17px] flex list-none flex-col divide-y divide-[var(--color-border)] rounded-b-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-0">
+        {LEADERS.slice(3).map((leader, index) => (
+          <li key={leader.name} className="flex items-center gap-3 px-4 py-2.5">
+            <span className="w-4 text-center font-display text-[15px] font-semibold text-[var(--color-text-muted)]">{index + 4}</span>
+            <img src={leader.photo} alt="" width={384} height={480} loading="lazy" decoding="async" className="h-8 w-8 rounded-full object-cover" />
+            <span className="flex-1 text-[14px] font-semibold">{leader.name}</span>
+            <span className="w-14 text-right text-[14px] font-semibold tabular-nums">{t("landingPoints", { count: leader.points })}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 

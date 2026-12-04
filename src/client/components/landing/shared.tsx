@@ -1,6 +1,7 @@
 import { useEffect, type CSSProperties, type ReactNode } from "react";
 import { useI18n } from "../../lib/i18n";
 import { appStoreUrl } from "../../lib/pricing";
+import { ArrowIcon } from "./icons";
 
 /**
  * Pieces every landing section shares. Hosts are pointed to WhatsApp, how
@@ -26,8 +27,21 @@ export const SECTION_TITLE =
 /** A raised panel of the bento grids. */
 export const PANEL = "relative overflow-hidden rounded-[28px] border border-[var(--color-border)] bg-[var(--color-bg-alt)]";
 
+/** The main call to action: a light pill carrying an accent arrow (`ButtonArrow`). */
 export const PRIMARY_BUTTON =
-  "inline-flex h-14 items-center justify-center gap-2.5 whitespace-nowrap rounded-2xl bg-[var(--color-text)] px-6 text-base font-semibold text-[var(--color-bg)] transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0";
+  "group inline-flex h-14 items-center justify-center gap-4 whitespace-nowrap rounded-full bg-[var(--color-text)] pr-2 pl-7 text-base font-semibold text-[var(--color-bg)] shadow-[0_10px_30px_-12px_color-mix(in_oklab,var(--color-text)_45%,transparent)] transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0";
+
+/** The arrow at the end of a primary button; it nudges forward on hover. */
+export function ButtonArrow() {
+  return (
+    <span
+      aria-hidden
+      className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--color-accent)] text-[var(--color-bg)] transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
+    >
+      <ArrowIcon className="h-4 w-4" />
+    </span>
+  );
+}
 
 interface ExternalLinkProps {
   href: string;

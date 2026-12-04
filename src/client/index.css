@@ -378,11 +378,6 @@ h2 {
   pointer-events: none;
 }
 
-.landing-film::backdrop {
-  background: color-mix(in oklab, var(--color-bg-deep) 90%, transparent);
-  backdrop-filter: blur(8px);
-}
-
 /* Scroll reveals. Content is visible unless the page script has switched
    them on (`js-reveal`, see useRevealOnScroll) AND motion is welcome, so a
    visitor without scripts or with reduced motion never gets a blank section. */
@@ -400,5 +395,38 @@ h2 {
   .js-reveal .reveal[data-revealed] {
     opacity: 1;
     transform: none;
+  }
+}
+
+/* The landing's group chat: a message pops in, and the dots of someone typing bob. */
+@media (prefers-reduced-motion: no-preference) {
+  .chat-pop {
+    animation: chat-pop 320ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+    transform-origin: bottom left;
+  }
+  .chat-dot {
+    animation: chat-dot 900ms ease-in-out infinite;
+  }
+}
+@keyframes chat-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes chat-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.4;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
   }
 }

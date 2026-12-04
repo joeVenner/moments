@@ -5,7 +5,7 @@ import { CONTAINER, ExternalLink, HOST_HREF, Reveal, SECTION_TITLE } from "./sha
 
 const INCLUDES = [1, 2, 3, 4] as const;
 
-const CHOOSE = "flex h-12 items-center justify-center rounded-[14px] border text-[15px] font-semibold transition-colors";
+const CHOOSE = "flex h-12 items-center justify-center rounded-full border text-[15px] font-semibold transition-colors";
 
 export function Pricing() {
   const { t, lang } = useI18n();
