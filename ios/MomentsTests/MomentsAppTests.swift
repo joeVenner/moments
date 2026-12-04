@@ -6,6 +6,7 @@ import DesignSystem
 import FeatureHost
 import Foundation
 import MomentsDomain
+import SwiftUI
 import Testing
 import UIKit
 @testable import Moments
@@ -199,6 +200,23 @@ private let invite = String(repeating: "ab12", count: 16)
         #expect(pdf.numberOfPages == 1)
         let box = try #require(pdf.page(at: 1)).getBoxRect(.mediaBox)
         #expect(abs(box.width - EventFlyer.pageSize.width) < 1 && abs(box.height - EventFlyer.pageSize.height) < 1)
+    }
+
+    /// Every style renders a one-page A6 PDF.
+    @MainActor @Test(arguments: FlyerStyle.allCases)
+    func everyFlyerStylePrints(style: FlyerStyle) throws {
+        let event = Event(id: "e1", slug: "party", title: "Sara & Omar", type: "Wedding", createdAt: .now)
+        let flyer = EventFlyer(event: event, url: try #require(URL(string: "https://moments-hq.com/e/party")), style: style)
+        let file = try flyer.writePDF()
+        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        let pdf = try #require(CGPDFDocument(file as CFURL))
+        #expect(pdf.numberOfPages == 1)
+        if let folder = ProcessInfo.processInfo.environment["FLYER_PREVIEW_DIR"] {
+            let renderer = ImageRenderer(content: EventFlyerPage(flyer: flyer))
+            renderer.scale = 2
+            let png = try #require(renderer.uiImage?.pngData())
+            try png.write(to: URL(fileURLWithPath: folder).appending(path: "\(style.rawValue).png"))
+        }
     }
 
     @Test(arguments: [("../../etc", "etc-flyer.pdf"), ("a/b", "ab-flyer.pdf"), ("", "flyer.pdf"), ("..", "flyer.pdf"), ("fête", "fte-flyer.pdf")])
