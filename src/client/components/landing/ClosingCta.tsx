@@ -17,7 +17,7 @@ export function ClosingCta() {
             <p className="m-0 text-[clamp(18px,1.8vw,22px)] text-[var(--color-text)]">{t("landingCtaSub")}</p>
           </div>
           <ExternalLink href={HOST_HREF} className={PRIMARY_BUTTON}>
-            {APP_STORE_URL ? t("landingAppStore") : t("landingHostCta")}
+            {APP_STORE_URL ? t("landingAppStore") : t("landingHostWhatsapp")}
             <ButtonArrow />
           </ExternalLink>
         </Reveal>

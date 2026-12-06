@@ -1,5 +1,6 @@
 import { useEffect, type CSSProperties, type ReactNode } from "react";
 import { useI18n } from "../../lib/i18n";
+import { detectLandingSource, visitBeaconUrl, whatsappHref, type LandingSource } from "../../lib/landingSource";
 import { appStoreUrl } from "../../lib/pricing";
 import { ArrowIcon } from "./icons";
 
@@ -8,12 +9,32 @@ import { ArrowIcon } from "./icons";
  * events are set up today, unless an App Store id is configured
  * (`VITE_APP_STORE_ID`).
  */
-export const WHATSAPP_URL =
-  "https://wa.me/971505283584?text=Hello%20Moments%2C%20I%20have%20an%20event%20coming%20up%20and%20I%27d%20like%20to%20set%20up%20my%20space.";
+
+/** The launch offer shown in the hero and carried into the WhatsApp message. Turn off to remove both. */
+export const IS_LAUNCH_OFFER_ON = true;
+
+const LANDING_SOURCE: LandingSource =
+  typeof window === "undefined" ? "direct" : detectLandingSource(window.location.search, document.referrer, window.location.hostname);
+
+/** Counted by the worker, which then opens the chat with a message naming the source. */
+export const WHATSAPP_URL = whatsappHref(LANDING_SOURCE, IS_LAUNCH_OFFER_ON);
 
 export const APP_STORE_URL = appStoreUrl(import.meta.env.VITE_APP_STORE_ID);
 /** Where hosts go: the App Store once listed, WhatsApp until then. */
 export const HOST_HREF = APP_STORE_URL ?? WHATSAPP_URL;
+
+let hasReportedVisit = false;
+
+/** Reports one visit per page load. Call once, in the page component. */
+export function useLandingVisit(): void {
+  useEffect(() => {
+    // Coming back to the landing from another page of the site is the same visit.
+    if (hasReportedVisit) return;
+    hasReportedVisit = true;
+    // Best effort: a blocked or failed beacon only means one visit is not counted.
+    navigator.sendBeacon?.(visitBeaconUrl(LANDING_SOURCE));
+  }, []);
+}
 
 export const FOCUS_RING =
   "outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-bg)]";
@@ -51,13 +72,24 @@ interface ExternalLinkProps {
   children: ReactNode;
 }
 
+/**
+ * A link that leaves the page. Our own redirects (`/go/…`, to WhatsApp) open
+ * in the same tab: in-app browsers, where ad visitors arrive, often refuse a
+ * new one. Everything else opens a new tab and says so.
+ */
 export function ExternalLink({ href, className, label, children }: ExternalLinkProps) {
   const { t } = useI18n();
+  const isOwnRedirect = href.startsWith("/");
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className={`${className} ${FOCUS_RING}`}>
+    <a
+      href={href}
+      target={isOwnRedirect ? undefined : "_blank"}
+      rel={isOwnRedirect ? undefined : "noopener noreferrer"}
+      className={`${className} ${FOCUS_RING}`}
+    >
       {label ? <span className="sr-only">{label}</span> : null}
       {label ? <span aria-hidden>{children}</span> : children}
-      <span className="sr-only"> {t("landingNewTab")}</span>
+      {isOwnRedirect ? null : <span className="sr-only"> {t("landingNewTab")}</span>}
     </a>
   );
 }

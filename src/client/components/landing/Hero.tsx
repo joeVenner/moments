@@ -7,7 +7,7 @@ import dance from "../../assets/landing/dance.jpg";
 import toast from "../../assets/landing/toast.jpg";
 import friends from "../../assets/landing/friends.jpg";
 import { HeartIcon, PauseIcon, PlayIcon } from "./icons";
-import { APP_STORE_URL, CONTAINER, ButtonArrow, ExternalLink, FOCUS_RING, HOST_HREF, PRIMARY_BUTTON } from "./shared";
+import { APP_STORE_URL, CONTAINER, ButtonArrow, ExternalLink, FOCUS_RING, HOST_HREF, IS_LAUNCH_OFFER_ON, PRIMARY_BUTTON } from "./shared";
 
 const LIVE_TILES = [dance, toast, friends] as const;
 
@@ -141,7 +141,7 @@ export function Hero() {
   const { t } = useI18n();
   const background = useBackgroundVideo();
   const [isJoinOpen, setIsJoinOpen] = useState(false);
-  const hostLabel = APP_STORE_URL ? t("landingAppStore") : t("landingHostCta");
+  const hostLabel = APP_STORE_URL ? t("landingAppStore") : t("landingHostWhatsapp");
 
   return (
     <section id="top" aria-labelledby="hero-title" className="relative isolate -mt-[68px] flex min-h-[100dvh] flex-col justify-end overflow-hidden pt-[68px]">
@@ -178,6 +178,12 @@ export function Hero() {
         <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-8">
           <div className="animate-hero-rise flex max-w-[580px] flex-col gap-7">
             <p className="m-0 text-pretty text-[clamp(17px,1.5vw,20px)] leading-[1.5] text-[var(--color-text)]">{t("landingHeroSub")}</p>
+            {IS_LAUNCH_OFFER_ON ? (
+              <p className={`m-0 flex w-fit items-start gap-2.5 rounded-2xl py-2.5 pr-4 pl-3.5 text-sm leading-[1.4] font-semibold text-pretty text-[var(--color-text)] ${GLASS}`}>
+                <span aria-hidden className="mt-[6px] h-2 w-2 shrink-0 rounded-full bg-[var(--color-accent)]" />
+                {t("landingOffer")}
+              </p>
+            ) : null}
             <div className="flex flex-wrap items-center gap-3">
               <ExternalLink href={HOST_HREF} className={PRIMARY_BUTTON}>
                 {hostLabel}
@@ -194,7 +200,7 @@ export function Hero() {
               </button>
             </div>
             {isJoinOpen ? <JoinForm /> : null}
-            <p className="m-0 text-sm leading-[1.5] text-[var(--color-text)]">{t("landingHeroNote")}</p>
+            <p className="m-0 text-sm leading-[1.5] text-[var(--color-text)]">{APP_STORE_URL ? t("landingHeroNote") : t("landingHeroNoteWhatsapp")}</p>
           </div>
           <LiveCard />
         </div>

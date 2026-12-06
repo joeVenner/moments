@@ -28,7 +28,7 @@
     "directory": "./dist/client",
     "not_found_handling": "single-page-application",
     "binding": "ASSETS",
-    "run_worker_first": ["/", "/api/*", "/media/*", "/admin", "/admin/*", "/e/*", "/film/*", "/.well-known/apple-app-site-association"]
+    "run_worker_first": ["/", "/api/*", "/media/*", "/admin", "/admin/*", "/e/*", "/film/*", "/go/*", "/.well-known/apple-app-site-association"]
   },
   "d1_databases": [
     {

@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Landing: the launch offer (a free event pass for the first 10 customers) shows in the hero and is carried into the WhatsApp message.
+- Landing: visits and WhatsApp taps are counted per day and per source (X, Facebook, Instagram, Google, other, direct) in `landing_hits`. Totals only: no cookie, no IP, no tracker. The WhatsApp message says where the visitor came from.
 - iOS: a "Change plan" button under an active plan opens Apple's subscription sheet, to move to a bigger or smaller plan.
 - iOS: the flyer comes in the website's five styles (Editorial, Poster, Dark, Leaves, Celebration). The event's share section shows the flyer as it will print and remembers the style chosen. Like the website's, the flyer no longer prints the link: the QR code is the way in.
 - iOS: hosts signed in with Apple can subscribe to a hosting plan in the Hosting tab (four sizes, App Store prices), buy an extra event, restore purchases, manage the subscription and delete their account. Every purchase is confirmed by the server before it counts. English and French.
@@ -180,6 +182,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Admin privacy controls warn that saving a new PIN signs every guest out and replaces the invitation link.
 
 ### Changed
+- Landing: until the app is on the App Store, the host buttons say "Chat on WhatsApp" and open the chat in the same tab, and the pricing note no longer says billing goes through the App Store.
 - The site's WhatsApp contact is now +971 50 528 3584, and the message it starts is in English.
 - Landing: the phone in "Watch it fill up" now shows a real screenshot of the app's sample event; the hero has a Join button beside "Host your event" that opens the event-code box (it no longer sits at the bottom of the hero), and the line above the headline is gone.
 - The landing page at / is redesigned. It opens on the event film playing behind the headline (with a pause button, and a still picture for visitors who asked for less motion or less data), and it opens in English unless the visitor picks French. The page then tells the morning-after problem as a group chat that plays out message by message, and shows each step and feature with a picture of it: the table card with a real QR code, the feed on a phone, the big screen, a podium leaderboard, a chat copy beside the original. Prices are one four-column panel. English and French.

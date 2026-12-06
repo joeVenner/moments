@@ -1,7 +1,7 @@
 import { useI18n } from "../../lib/i18n";
 import { EXTRA_EVENT_USD, formatUsd, HOSTING_TIERS, POPULAR_TIER_ID } from "../../lib/pricing";
 import { CheckIcon } from "./icons";
-import { CONTAINER, ExternalLink, HOST_HREF, Reveal, SECTION_TITLE } from "./shared";
+import { APP_STORE_URL, CONTAINER, ExternalLink, HOST_HREF, Reveal, SECTION_TITLE } from "./shared";
 
 const INCLUDES = [1, 2, 3, 4] as const;
 
@@ -66,7 +66,7 @@ export function Pricing() {
         <Reveal className="grid gap-x-16 gap-y-6 lg:grid-cols-12">
           <div className="flex flex-col gap-3 lg:col-span-4">
             <h3 className="m-0 text-[19px] font-semibold">{t("landingIncludesTitle")}</h3>
-            <p className="m-0 text-sm leading-[1.55] text-[var(--color-text-muted)]">{t("landingPricingNote")}</p>
+            <p className="m-0 text-sm leading-[1.55] text-[var(--color-text-muted)]">{APP_STORE_URL ? t("landingPricingNote") : t("landingPricingNoteWhatsapp")}</p>
           </div>
           <ul role="list" className="m-0 grid list-none gap-x-10 gap-y-4 p-0 sm:grid-cols-2 lg:col-span-8">
             {INCLUDES.map((item) => (
