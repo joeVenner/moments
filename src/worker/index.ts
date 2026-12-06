@@ -100,6 +100,7 @@ import {
   withSmartAppBanner,
 } from "./appleApp";
 import { rangedResponse } from "./byteRange";
+import { isFromOwnSite, isLandingLimited, parseLandingSource, recordLandingHit, whatsappUrl, type LandingHitKind, type LandingSource } from "./landingStats";
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -144,6 +145,39 @@ app.get("/film/:name{[a-z0-9-]+\\.mp4}", async (c) => {
   const etag = asset.headers.get("ETag");
   if (etag) headers.set("ETag", etag);
   return rangedResponse(await asset.arrayBuffer(), c.req.header("Range"), headers);
+});
+
+/** A counter that fails must never cost a visitor the page or the chat. */
+async function countLandingHit(env: Env, source: LandingSource, kind: LandingHitKind): Promise<void> {
+  try {
+    await recordLandingHit(env.DB, source, kind);
+  } catch (err) {
+    console.error(JSON.stringify({ scope: "landing", event: "hit_not_recorded", kind, message: err instanceof Error ? err.message : "unknown" }));
+  }
+}
+
+// Sent once by the landing page when it loads in a browser (so crawlers that
+// run no script are not counted). Public and unauthenticated by design: it
+// can only add one to a daily total, and is rate-limited per address.
+app.post("/api/landing/visit", async (c) => {
+  if (await isLandingLimited(c.env.GUEST_READ_LIMITER, c.req.header("CF-Connecting-IP"))) return c.body(null, 429);
+  if (!isFromOwnSite(c.req.header("Sec-Fetch-Site"), false)) return c.body(null, 204);
+  await countLandingHit(c.env, parseLandingSource(c.req.query("src")), "visit");
+  return c.body(null, 204);
+});
+
+// The landing's "Chat on WhatsApp" links come through here, so a tap is
+// counted and the chat opens with a message that says where it came from.
+app.get("/go/whatsapp", async (c) => {
+  const source = parseLandingSource(c.req.query("src"));
+  // HEAD is how link checkers and previews probe a link: not a tap.
+  const isTap = c.req.method === "GET" && isFromOwnSite(c.req.header("Sec-Fetch-Site"), true);
+  if (isTap && !(await isLandingLimited(c.env.GUEST_READ_LIMITER, c.req.header("CF-Connecting-IP")))) {
+    await countLandingHit(c.env, source, "whatsapp");
+  }
+  c.header("Cache-Control", "no-store");
+  c.header("X-Robots-Tag", NO_INDEX);
+  return c.redirect(whatsappUrl(source, c.req.query("offer") === "1"), 302);
 });
 
 app.get("/", (c) => {
