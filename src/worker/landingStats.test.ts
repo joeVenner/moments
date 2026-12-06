@@ -37,8 +37,8 @@ describe("whatsappUrl", () => {
     expect(message(url)).toBe("Hello Moments, I have an event coming up and I'd like to set up my space. (via X)");
   });
 
-  it("mentions the launch offer only when asked", () => {
-    expect(message(whatsappUrl("facebook", true))).toContain("launch offer (free event pass). (via Facebook)");
+  it("mentions the offer only when asked", () => {
+    expect(message(whatsappUrl("facebook", true))).toContain("limited-time offer (free event pass). (via Facebook)");
     expect(message(whatsappUrl("direct", false))).toBe("Hello Moments, I have an event coming up and I'd like to set up my space.");
   });
 });
@@ -108,7 +108,7 @@ describe("landing routes", () => {
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     const location = response.headers.get("Location") ?? "";
     expect(location.startsWith("https://wa.me/971505283584?text=")).toBe(true);
-    expect(message(location)).toContain("launch offer");
+    expect(message(location)).toContain("limited-time offer");
     expect((await hits(db)).map(({ source, kind }) => `${source}:${kind}`)).toEqual(["x:whatsapp"]);
   });
 
