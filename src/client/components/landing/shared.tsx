@@ -10,14 +10,14 @@ import { ArrowIcon } from "./icons";
  * (`VITE_APP_STORE_ID`).
  */
 
-/** The launch offer shown in the hero and carried into the WhatsApp message. Turn off to remove both. */
-export const IS_LAUNCH_OFFER_ON = true;
+/** The limited-time offer shown in the hero and carried into the WhatsApp message. Turn off to remove both. */
+export const IS_OFFER_ON = true;
 
 const LANDING_SOURCE: LandingSource =
   typeof window === "undefined" ? "direct" : detectLandingSource(window.location.search, document.referrer, window.location.hostname);
 
 /** Counted by the worker, which then opens the chat with a message naming the source. */
-export const WHATSAPP_URL = whatsappHref(LANDING_SOURCE, IS_LAUNCH_OFFER_ON);
+export const WHATSAPP_URL = whatsappHref(LANDING_SOURCE, IS_OFFER_ON);
 
 export const APP_STORE_URL = appStoreUrl(import.meta.env.VITE_APP_STORE_ID);
 /** Where hosts go: the App Store once listed, WhatsApp until then. */

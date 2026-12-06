@@ -12,7 +12,7 @@ export type LandingHitKind = "visit" | "whatsapp";
 
 const WHATSAPP_NUMBER = "971505283584";
 const GREETING = "Hello Moments, I have an event coming up and I'd like to set up my space.";
-const OFFER_LINE = "I'd like the launch offer (free event pass).";
+const OFFER_LINE = "I'd like the limited-time offer (free event pass).";
 /** Shown at the end of the message, so the chat itself says where it came from. */
 const SOURCE_TAGS: Readonly<Record<LandingSource, string | null>> = {
   x: "(via X)",

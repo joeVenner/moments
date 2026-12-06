@@ -8,7 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Landing: the launch offer (a free event pass for the first 10 customers) shows in the hero and is carried into the WhatsApp message.
+- Landing: a "real wedding" section after the steps shows two photos of Moments cards on the tables (QR codes blurred).
+- Landing: a limited-time offer (a free event pass for the first 10 customers) shows in the hero and is carried into the WhatsApp message.
 - Landing: visits and WhatsApp taps are counted per day and per source (X, Facebook, Instagram, Google, other, direct) in `landing_hits`. Totals only: no cookie, no IP, no tracker. The WhatsApp message says where the visitor came from.
 - iOS: a "Change plan" button under an active plan opens Apple's subscription sheet, to move to a bigger or smaller plan.
 - iOS: the flyer comes in the website's five styles (Editorial, Poster, Dark, Leaves, Celebration). The event's share section shows the flyer as it will print and remembers the style chosen. Like the website's, the flyer no longer prints the link: the QR code is the way in.
