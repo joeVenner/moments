@@ -6,7 +6,7 @@ import { Hero } from "../components/landing/Hero";
 import { HowItWorks } from "../components/landing/HowItWorks";
 import { Pricing } from "../components/landing/Pricing";
 import { Problem } from "../components/landing/Problem";
-import { APP_STORE_URL, CONTAINER, ExternalLink, FOCUS_RING, HOST_HREF, useRevealOnScroll, WHATSAPP_URL } from "../components/landing/shared";
+import { APP_STORE_URL, CONTAINER, ExternalLink, FOCUS_RING, HOST_HREF, useLandingVisit, useRevealOnScroll, WHATSAPP_URL } from "../components/landing/shared";
 import { useI18n, type Lang } from "../lib/i18n";
 
 /**
@@ -45,6 +45,7 @@ function LanguageToggle() {
 export default function Home() {
   const { t, lang } = useI18n();
   useRevealOnScroll();
+  useLandingVisit();
   const legalBase = lang === "fr" ? "/fr" : "";
 
   return (
